@@ -226,6 +226,10 @@ func (e Engine) Handler(token string) http.Handler {
 	})
 	mux.Handle("/", http.FileServer(http.Dir("frontend/dist")))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "GET" && r.URL.Path == "/" && r.URL.RawQuery == "" {
+			http.Redirect(w, r, "/?live=1", http.StatusTemporaryRedirect)
+			return
+		}
 		if r.Method == "POST" {
 			auth := r.Header.Get("Authorization")
 			if token == "" || subtle.ConstantTimeCompare([]byte(auth), []byte("Bearer "+token)) != 1 {

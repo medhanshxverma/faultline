@@ -1,0 +1,145 @@
+{
+  "uid": "faultline",
+  "title": "Faultline / queue & recovery",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Queue depth",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "faultline"
+      },
+      "targets": [
+        {
+          "expr": "faultline_queued",
+          "refId": "A",
+          "legendFormat": "Queue depth"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "h": 8,
+        "w": 12
+      }
+    },
+    {
+      "id": 2,
+      "title": "Active leases",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "faultline"
+      },
+      "targets": [
+        {
+          "expr": "faultline_running",
+          "refId": "A",
+          "legendFormat": "Active leases"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "h": 8,
+        "w": 12
+      }
+    },
+    {
+      "id": 3,
+      "title": "Worker heartbeats in last 2s",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "faultline"
+      },
+      "targets": [
+        {
+          "expr": "faultline_active_workers",
+          "refId": "A",
+          "legendFormat": "Worker heartbeats in last 2s"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "h": 8,
+        "w": 12
+      }
+    },
+    {
+      "id": 4,
+      "title": "Succeeded / second, trailing 10s",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "faultline"
+      },
+      "targets": [
+        {
+          "expr": "faultline_throughput",
+          "refId": "A",
+          "legendFormat": "Succeeded / second, trailing 10s"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "h": 8,
+        "w": 12
+      }
+    },
+    {
+      "id": 5,
+      "title": "Lifetime completion p95 (ms)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "faultline"
+      },
+      "targets": [
+        {
+          "expr": "faultline_p95_ms",
+          "refId": "A",
+          "legendFormat": "Lifetime completion p95 (ms)"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "h": 8,
+        "w": 12
+      }
+    },
+    {
+      "id": 6,
+      "title": "Retained retries",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "faultline"
+      },
+      "targets": [
+        {
+          "expr": "faultline_retries",
+          "refId": "A",
+          "legendFormat": "Retained retries"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "h": 8,
+        "w": 12
+      }
+    }
+  ]
+}

@@ -39,6 +39,7 @@ func main() {
 	if err != nil {
 		log.Fatal("invalid DATABASE_URL")
 	}
+	cfg.ConnConfig.Tracer = lab.DatabaseTracer{}
 	cfg.MaxConns = 8
 	cfg.ConnConfig.ConnectTimeout = time.Second * 2
 	db, err := pgxpool.NewWithConfig(ctx, cfg)

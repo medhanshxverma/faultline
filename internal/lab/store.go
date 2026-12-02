@@ -176,6 +176,8 @@ func (s Store) Finish(ctx context.Context, c Claim, outcome string, failure stri
 	return tx.Commit(ctx)
 }
 func (s Store) settle(ctx context.Context, tx pgx.Tx, c Claim, outcome, failure string) error {
+	ctx, span := tracer.Start(ctx, "queue.settle_attempt")
+	defer span.End()
 	state := "succeeded"
 	delay := 0
 	if failure != "" {

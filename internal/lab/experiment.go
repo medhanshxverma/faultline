@@ -152,7 +152,7 @@ func (e Engine) Start(ctx context.Context, key string, c Config) (string, error)
 		return "", err
 	}
 	if active {
-		return "", errors.New("a run is already active")
+		return "", fmt.Errorf("%w: a run is already active", ErrConflict)
 	}
 	env := map[string]any{"os": runtime.GOOS, "arch": runtime.GOARCH, "logical_cpus": runtime.NumCPU(), "go": runtime.Version(), "host_class": e.Host, "lease_ms": e.Lease.Milliseconds(), "seed": 42}
 	err = tx.QueryRow(ctx, `INSERT INTO experiments(name,config,source,checksum,code_version,request_key,environment,participants)
@@ -185,6 +185,8 @@ func (e Engine) Tick(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	ctx, span := tracer.Start(ctx, "scheduler.admit_due_jobs")
+	defer span.End()
 	w := e.Catalog[c.Workload]
 	if checksum != w.Checksum {
 		return errors.New("active workload checksum mismatch")

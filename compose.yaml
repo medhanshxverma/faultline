@@ -1,0 +1,104 @@
+name: faultline
+x-app: &app
+  image: faultline-lab:local
+  build: .
+  restart: unless-stopped
+  networks: [lab]
+x-env: &env
+  DATABASE_URL: postgres://faultline:${POSTGRES_PASSWORD:?Run scripts/init_env.py}@db:5432/faultline?sslmode=disable
+  CODE_VERSION: ${CODE_VERSION:-development}
+  LAB_HOST: compose
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+x-worker: &worker
+  <<: *app
+  command: ["worker"]
+  depends_on:
+    migrate: {condition: service_completed_successfully}
+    proxy: {condition: service_started}
+x-worker-env: &worker-env
+  <<: *env
+  DATABASE_URL: postgres://faultline:${POSTGRES_PASSWORD}@proxy:5433/faultline?sslmode=disable
+services:
+  db:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: faultline
+      POSTGRES_DB: faultline
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks: [lab]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U faultline -d faultline"]
+      interval: 2s
+      timeout: 2s
+      retries: 40
+  proxy:
+    image: ghcr.io/shopify/toxiproxy:2.13.0
+    command: ["-host=0.0.0.0","-config=/config/proxies.json"]
+    volumes: ["./infrastructure/proxies.json:/config/proxies.json:ro"]
+    networks: [lab]
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["migrate"]
+    environment: *env
+    depends_on:
+      db: {condition: service_healthy}
+  api:
+    <<: *app
+    command: ["api"]
+    environment:
+      <<: *env
+      LISTEN: "0.0.0.0:8787"
+      OPERATOR_TOKEN: ${OPERATOR_TOKEN:?Run scripts/init_env.py}
+    ports: ["127.0.0.1:8787:8787"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+  scheduler:
+    <<: *app
+    command: ["scheduler"]
+    environment:
+      <<: *env
+      TOXIPROXY_URL: http://proxy:8474
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+  worker-a:
+    <<: *worker
+    environment:
+      <<: *worker-env
+      WORKER_ID: worker-a
+  worker-b:
+    <<: *worker
+    environment:
+      <<: *worker-env
+      WORKER_ID: worker-b
+  jaeger:
+    image: cr.jaegertracing.io/jaegertracing/jaeger:2.23.0
+    profiles: [observe]
+    ports: ["127.0.0.1:16686:16686"]
+    networks: [lab]
+  collector:
+    image: otel/opentelemetry-collector:0.166.0
+    profiles: [observe]
+    volumes: ["./infrastructure/otel.yaml:/etc/otelcol/config.yaml:ro"]
+    networks: [lab]
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    profiles: [observe]
+    volumes: ["./infrastructure/prometheus.yaml:/etc/prometheus/prometheus.yml:ro"]
+    ports: ["127.0.0.1:9090:9090"]
+    networks: [lab]
+  grafana:
+    image: grafana/grafana:13.3.2
+    profiles: [observe]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${OPERATOR_TOKEN}
+    volumes:
+      - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["127.0.0.1:3000:3000"]
+    networks: [lab]
+networks:
+  lab: {}
+volumes:
+  pgdata: {}

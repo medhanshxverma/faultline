@@ -1,0 +1,11 @@
+**/node_modules
+.git
+.local
+.env
+bin
+frontend/dist
+frontend/test-results
+data/raw
+docs/media
+*.zip
+__pycache__
