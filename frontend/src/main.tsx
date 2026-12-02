@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Activity,
@@ -14,8 +14,8 @@ import {
   Radio,
   RotateCcw,
   SlidersHorizontal,
-  SquareTerminal,
   Workflow,
+  Route,
 } from "lucide-react";
 import {
   at,
@@ -29,12 +29,15 @@ import {
   type Experiment,
   type Run,
   type Job,
+  type Ev,
+  type Attempt,
 } from "./model";
+import { Journey, recoveryJob, eventNode } from "./Journey";
 import { Topology, metricIcons } from "./Topology";
 import { Signal } from "./Signal";
 import { Studio } from "./Studio";
 import { Compare, Library } from "./Library";
-import { Inspector, JobDialog } from "./Inspector";
+import { Inspector, JobDialog, type LiveDetails } from "./Inspector";
 import "./style.css";
 const tabs = [
   ["Control room", Network],
@@ -67,6 +70,7 @@ function App() {
     [run, setRun] = useState(initial),
     [time, setTime] = useState(initialTime(initial)),
     [playing, play] = useState(false),
+    [tracked, track] = useState<number | null>(recoveryJob(initial)),
     [speed, setSpeed] = useState(0.5),
     [node, select] = useState("worker-a"),
     [job, inspect] = useState<number | null>(null),
@@ -81,12 +85,17 @@ function App() {
     [jobs, setJobs] = useState<Job[]>([]),
     [payload, setPayload] = useState("Faultline"),
     [submitted, submitID] = useState(""),
-    [liveJob, showLiveJob] = useState(""),
+    [liveJob, showLiveJob] = useState<LiveDetails | null>(null),
     [ready, setReady] = useState(false);
   const total = length(run),
-    f = frame(run, time);
+    f = useMemo(() => frame(run, time), [run, time]);
+  const followId = useMemo(
+    () => (run.jobs.some((j) => j.id === tracked) ? tracked : recoveryJob(run)),
+    [run, tracked],
+  );
   function load(r: Run) {
     setRun(r);
+    track(recoveryJob(r));
     setTime(initialTime(r));
     play(false);
     inspect(null);
@@ -110,7 +119,7 @@ function App() {
     const fn = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         inspect(null);
-        showLiveJob("");
+        showLiveJob(null);
       }
     };
     window.addEventListener("keydown", fn);
@@ -186,6 +195,10 @@ function App() {
               "fault_applied",
               "fault_ended",
               "fault_error",
+              "process_exit",
+              "process_registered",
+              "precommit_observed",
+              "stale_completion",
               "retry_wait",
               "dead_lettered",
             ].includes(e.kind)
@@ -200,18 +213,21 @@ function App() {
           <Mark />
           FAULTLINE
         </div>
-        <span className="brandline" />{" "}
-        <span className="headerlabel">Reliability engineering lab</span>
+        <span className="headerlabel">
+          Distributed systems <span>/</span> Reliability lab
+        </span>
         <span className="env">
           <CircleDot size={13} />
           {live ? "Local environment" : "Recorded environment"}
         </span>
       </header>
       <div className="shell">
-        <nav>
+        <nav aria-label="Workspace">
+          <span className="navhead">Workspace</span>
           {tabs.map(([name, Icon]) => (
             <button
               key={name}
+              aria-current={tab === name ? "page" : undefined}
               className={tab === name ? "chosen" : ""}
               onClick={() => switchTab(name)}
             >
@@ -219,12 +235,17 @@ function App() {
               {name}
             </button>
           ))}
+          <div className="railFoot">
+            <div className="mini">Data source</div>
+            <strong>{live ? "Local PostgreSQL" : "Event archive"}</strong>
+            <span>
+              {live
+                ? "Authenticated controls"
+                : Object.keys(recordings).length + " recorded runs"}
+            </span>
+          </div>
         </nav>
         <main>
-          <div className="crumb">
-            <SquareTerminal size={14} /> FAULTLINE <span>/</span>{" "}
-            {isConsole ? "OPERATIONS" : "LABORATORY"}
-          </div>
           <div className="title">
             <div>
               <h1>{tab}</h1>
@@ -232,30 +253,44 @@ function App() {
                 {
                   {
                     "Control room":
-                      "Inspect service activity, queue pressure and worker recovery.",
+                      "Service activity and queue pressure at the experiment clock.",
                     "Incident replay":
-                      "Follow the incident through its recorded event history.",
-                    Comparison:
-                      "Compare reconciled outcomes from measured experiments.",
+                      "Step through worker assignments and durable state changes.",
+                    Comparison: "Compare measured runs and scaling trials.",
                     "Failure lab":
-                      "Configure a bounded fault and inspect its recovery.",
+                      "Configure a local intervention and its recovery window.",
                     "Workload studio":
-                      "Inspect arrival patterns and configure a repeatable workload.",
+                      "Inspect source timings and configure arrival and duration scaling.",
                     "Research library":
-                      "Architecture, source data and field notes from the lab.",
+                      "Architecture, experimental methods and source provenance.",
                   }[tab]
                 }
               </p>
             </div>
             {isConsole && showRun && (
-              <button
-                className="outline"
-                onClick={() =>
-                  download("faultline-" + run.experiment.id + ".json", run)
-                }
-              >
-                <Download size={16} /> Export run
-              </button>
+              <div className="titleActions">
+                {replay && followId && tab === "Control room" && (
+                  <button
+                    className="primary traceAction"
+                    onClick={() => {
+                      switchTab("Incident replay");
+                      track(followId);
+                    }}
+                  >
+                    <Route size={16} />
+                    Trace job {followId}
+                  </button>
+                )}
+                <button
+                  className="outline"
+                  onClick={() =>
+                    download("faultline-" + run.experiment.id + ".json", run)
+                  }
+                >
+                  <Download size={16} />
+                  Export run
+                </button>
+              </div>
             )}
           </div>
           {live && (
@@ -349,14 +384,13 @@ function App() {
                       key={j.id}
                       onClick={async () => {
                         try {
-                          const [job, attempts, events] = await Promise.all(
-                            ["", "/attempts", "/events"].map((s) =>
-                              api("jobs/" + j.id + s),
-                            ),
-                          );
-                          showLiveJob(
-                            JSON.stringify({ job, attempts, events }, null, 2),
-                          );
+                          const [job, attempts, events] = await Promise.all([
+                            api<LiveDetails["job"][]>("jobs/" + j.id),
+                            api<Attempt[]>("jobs/" + j.id + "/attempts"),
+                            api<Ev[]>("jobs/" + j.id + "/events"),
+                          ]);
+                          if (job[0])
+                            showLiveJob({ job: job[0], attempts, events });
                         } catch (e) {
                           setError(String(e));
                         }
@@ -437,18 +471,50 @@ function App() {
                   );
                 })}
               </div>
+              {tab === "Incident replay" && followId && (
+                <Journey
+                  run={run}
+                  id={followId}
+                  time={time}
+                  change={track}
+                  seek={(e) => {
+                    setTime(Math.min(total, Math.max(0, at(run, e))));
+                    select(eventNode(e));
+                    play(false);
+                  }}
+                  inspect={() => inspect(followId)}
+                />
+              )}
               <div className="maingrid">
                 <section className="paper">
                   <div className="panelhead">
                     <h2>
                       <Network size={18} /> Service topology
                     </h2>
-                    <span className={"chip " + (f.activeFault ? "warn" : "")}>
+                    <span
+                      className={
+                        "chip " +
+                        (f.activeFault || f.offline.size ? "warn" : "")
+                      }
+                    >
                       <i />
-                      {f.activeFault ? "Fault active" : "Operational events"}
+                      {f.offline.size
+                        ? f.offline.size +
+                          " worker" +
+                          (f.offline.size > 1 ? "s" : "") +
+                          " offline"
+                        : f.activeFault
+                          ? "Fault active"
+                          : "Operational events"}
                     </span>
                   </div>
-                  <Topology run={run} f={f} selected={node} select={select} />
+                  <Topology
+                    run={run}
+                    f={f}
+                    time={time}
+                    selected={node}
+                    select={select}
+                  />
                 </section>
                 <Inspector
                   run={run}
@@ -479,6 +545,7 @@ function App() {
                     type="range"
                     min="0"
                     max={total}
+                    aria-valuetext={seconds(time) + " of " + seconds(total)}
                     value={Math.round(time)}
                     onChange={(e) => {
                       setTime(+e.target.value);
@@ -610,28 +677,16 @@ function App() {
             <span>
               <Mark /> FAULTLINE
             </span>
-            <span>Break it. Understand it. Rebuild it.</span>
+            <span>
+              {live ? "Local control room" : "Read-only archive"} · Faultline v2
+            </span>
           </footer>
         </main>
       </div>
       {job !== null && (
         <JobDialog id={job} run={run} time={time} close={() => inspect(null)} />
       )}
-      {liveJob && (
-        <div className="overlay">
-          <section
-            className="drawer"
-            role="dialog"
-            aria-label="Live job inspector"
-          >
-            <div className="panelhead">
-              <h2>Job inspector</h2>
-              <button onClick={() => showLiveJob("")}>Close</button>
-            </div>
-            <pre>{liveJob}</pre>
-          </section>
-        </div>
-      )}
+      {liveJob && <JobDialog live={liveJob} close={() => showLiveJob(null)} />}
     </>
   );
 }

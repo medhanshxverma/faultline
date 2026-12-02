@@ -1,5 +1,8 @@
 import { useState } from "react";
+import { Benchmarks } from "./Benchmarks";
+import { Search } from "lucide-react";
 import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import {
   recordings,
   api,
@@ -17,33 +20,66 @@ const docs = Object.fromEntries(
   ).map(([p, s]) => [p.split("/").pop()!.replace(".md", ""), s]),
 );
 export function Library() {
-  const [key, set] = useState("architecture");
+  const [key, set] = useState("architecture"),
+    [terms, search] = useState("");
+  const matches = Object.keys(docs)
+    .filter((k) =>
+      (k.replaceAll("_", " ") + " " + docs[k])
+        .toLowerCase()
+        .includes(terms.trim().toLowerCase()),
+    )
+    .sort();
   return (
     <div className="library">
       <aside className="paper">
         <div className="panelhead">
           <h2>Lab notes</h2>
         </div>
-        {Object.keys(docs)
-          .sort()
-          .map((k) => (
-            <button
-              className={"docbtn " + (key === k ? "active" : "")}
-              key={k}
-              onClick={() => set(k)}
-            >
-              {k.replaceAll("_", " ")}
-            </button>
-          ))}
+        <label className="docSearch">
+          <Search size={14} />
+          <input
+            type="search"
+            aria-label="Search research library"
+            placeholder="Find in library"
+            value={terms}
+            onChange={(e) => search(e.target.value)}
+          />
+        </label>
+        {!matches.length && <p className="pad">No matching notes.</p>}
+        {matches.map((k) => (
+          <button
+            className={"docbtn " + (key === k ? "active" : "")}
+            key={k}
+            aria-current={key === k ? "page" : undefined}
+            onClick={() => set(k)}
+          >
+            {k.replaceAll("_", " ")}
+          </button>
+        ))}
       </aside>
       <article className="paper prose">
         <Markdown
+          remarkPlugins={[remarkGfm]}
           components={{
+            h1: ({ children }) => <h2>{children}</h2>,
+            table: ({ children }) => (
+              <div className="tableScroll">
+                <table>{children}</table>
+              </div>
+            ),
             a: ({ href, children }) =>
               href?.startsWith("https://") ? (
                 <a href={href}>{children}</a>
+              ) : href?.endsWith(".md") &&
+                docs[href.split("/").pop()!.slice(0, -3)] ? (
+                <button
+                  className="docLink"
+                  onClick={() => set(href.split("/").pop()!.slice(0, -3))}
+                >
+                  {children}
+                </button>
               ) : (
-                <code>{children}</code>
+                <code title={href}>{children}</code>
               ),
           }}
         >
@@ -54,6 +90,25 @@ export function Library() {
   );
 }
 export function Compare({ localRuns = [] }: { localRuns?: Experiment[] }) {
+  const [view, set] = useState("Experiment runs");
+  return (
+    <>
+      <div className="viewTabs" aria-label="Comparison view">
+        {["Experiment runs", "Scale benchmarks"].map((v) => (
+          <button key={v} aria-pressed={view === v} onClick={() => set(v)}>
+            {v}
+          </button>
+        ))}
+      </div>
+      {view === "Experiment runs" ? (
+        <RunComparison localRuns={localRuns} />
+      ) : (
+        <Benchmarks />
+      )}
+    </>
+  );
+}
+function RunComparison({ localRuns }: { localRuns: Experiment[] }) {
   const [a, A] = useState("baseline"),
     [b, B] = useState("worker-crash");
   const [loaded, cache] = useState<Record<string, Run>>({});
@@ -130,6 +185,37 @@ export function Compare({ localRuns = [] }: { localRuns?: Experiment[] }) {
           ))}
         </div>
         {error && <p role="alert">{error}</p>}
+        <div
+          className="pairBars"
+          aria-label="Throughput and completion latency comparison"
+        >
+          {[
+            ["Completion throughput", "throughput", "jobs/s"],
+            ["End-to-end p95", "p95_ms", "ms"],
+          ].map(([name, k, unit]) => {
+            const values = runs.map((r) => r.summary?.[k] ?? null),
+              ceiling = Math.max(...values.map((v) => v ?? 0), 1);
+            return (
+              <div key={k}>
+                <h3>{name}</h3>
+                {values.map((v, i) => (
+                  <div className="pairRow" key={i}>
+                    <span>{i ? "Comparison" : "Baseline"}</span>
+                    <div className="pairTrack">
+                      <i
+                        className={i ? "alternative" : ""}
+                        style={{ width: ((v ?? 0) / ceiling) * 100 + "%" }}
+                      />
+                    </div>
+                    <b>
+                      {v ?? "—"} {unit}
+                    </b>
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+        </div>
         <table>
           <thead>
             <tr>

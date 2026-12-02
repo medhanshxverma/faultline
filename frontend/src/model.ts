@@ -74,13 +74,27 @@ export const recordings = Object.fromEntries(
   ).map(([name, data]) => [name.split("/").pop()!.replace(".json", ""), data]),
 );
 export const ms = (s: string) => Date.parse(s);
-export const length = (r: Run) =>
+const runDuration = (r: Run) =>
   Math.max(
     1,
     ms(r.experiment.completed_at || new Date().toISOString()) -
       ms(r.experiment.started_at),
   );
 export const at = (r: Run, e: Ev) => ms(e.at) - ms(r.experiment.started_at);
+// Audit records can follow the experiment's terminal reconciliation.
+export const length = (r: Run) =>
+  Math.max(
+    runDuration(r),
+    r.events.length ? at(r, r.events[r.events.length - 1]) : 0,
+  );
+export const lifecycle = new Set([
+  "queued",
+  "running",
+  "retry_wait",
+  "cancelled",
+  "succeeded",
+  "dead_lettered",
+]);
 export const seconds = (n: number) => (n / 1000).toFixed(2) + " s";
 export const human = (k: string) =>
   ({
@@ -91,6 +105,10 @@ export const human = (k: string) =>
     dead_lettered: "Dead-lettered",
     fault_applied: "Fault applied",
     fault_ended: "Fault cleared",
+    process_exit: "Process exited",
+    process_registered: "Process registered",
+    stale_completion: "Stale write rejected",
+    precommit_observed: "Result fence reached",
     experiment_started: "Experiment started",
     experiment_completed: "Run reconciled",
   })[k] || k.replaceAll("_", " ");
@@ -98,34 +116,27 @@ export function frame(r: Run, t: number) {
   const es = r.events.filter((e) => at(r, e) <= t),
     states = new Map<number, Ev>();
   for (const e of es)
-    if (
-      e.job_id &&
-      [
-        "queued",
-        "running",
-        "retry_wait",
-        "cancelled",
-        "succeeded",
-        "dead_lettered",
-      ].includes(e.kind)
-    )
-      states.set(e.job_id, e);
+    if (e.job_id && lifecycle.has(e.kind)) states.set(e.job_id, e);
   const jobs = Array.from(states.values()),
     queued = jobs.filter((e) =>
       ["queued", "retry_wait"].includes(e.kind),
     ).length,
     running = jobs.filter((e) => e.kind === "running").length,
     complete = jobs.filter((e) => e.kind === "succeeded").length;
-  const activeFault = es
-    .filter((e) =>
-      ["fault_applied", "fault_ended", "fault_error"].includes(e.kind),
-    )
-    .at(-1);
+  const faults = new Map<string, Ev>();
+  const offline = new Set<string>();
+  for (const e of es) {
+    if (!e.worker) continue;
+    if (e.kind === "process_exit") offline.add(e.worker);
+    if (e.kind === "process_registered") offline.delete(e.worker);
+    if (e.kind === "fault_applied") faults.set(e.worker, e);
+    if (e.kind === "fault_ended" || e.kind === "fault_error")
+      faults.delete(e.worker);
+  }
+  const created = new Map(r.jobs.map((j) => [j.id, ms(j.created_at)]));
   const lat = jobs
     .filter((e) => e.kind === "succeeded")
-    .map(
-      (e) => ms(e.at) - ms(r.jobs.find((j) => j.id === e.job_id)!.created_at),
-    )
+    .map((e) => ms(e.at) - created.get(e.job_id!)!)
     .sort((a, b) => a - b);
   const pos = (lat.length - 1) * 0.95,
     lo = Math.floor(pos);
@@ -135,7 +146,9 @@ export function frame(r: Run, t: number) {
     queued,
     running,
     complete,
-    activeFault: activeFault?.kind === "fault_applied" ? activeFault : null,
+    faults,
+    offline,
+    activeFault: Array.from(faults.values()).at(-1) || null,
     throughput: es.filter((e) => e.kind === "succeeded" && at(r, e) > t - 1000)
       .length,
     p95: lat.length
@@ -220,7 +233,7 @@ export function localSummary(r: Run): NonNullable<Run["summary"]> {
         ms(e.at) >= ms(onset.at),
     );
   return {
-    throughput: Math.round((successes.length / length(r)) * 100000) / 100,
+    throughput: Math.round((successes.length / runDuration(r)) * 100000) / 100,
     accepted: r.jobs.length,
     succeeded: successes.length,
     rejected: r.experiment.rejected,

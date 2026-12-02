@@ -1,5 +1,16 @@
+import { useEffect, useRef } from "react";
 import { X, Database, ChevronRight } from "lucide-react";
-import { at, human, seconds, ms, type Run, type Frame } from "./model";
+import {
+  human,
+  seconds,
+  ms,
+  lifecycle,
+  type Job,
+  type Attempt,
+  type Ev,
+  type Run,
+  type Frame,
+} from "./model";
 import { serviceIcon, descriptions } from "./Topology";
 export function Inspector({
   run,
@@ -16,7 +27,10 @@ export function Inspector({
 }) {
   const Icon = serviceIcon(node),
     isWorker = node.startsWith("worker-"),
-    fault = f.activeFault?.worker === node;
+    fault =
+      f.faults.has(node) ||
+      f.offline.has(node) ||
+      (node === "postgres" && f.faults.has("worker-db"));
   const related = f.es.filter((e) =>
     isWorker
       ? e.worker === node
@@ -55,7 +69,11 @@ export function Inspector({
         <dl>
           <dt>Observation</dt>
           <dd className={fault ? "fault" : ""}>
-            {fault ? "Fault active" : "Recorded activity"}
+            {f.offline.has(node)
+              ? "Process exited"
+              : fault
+                ? "Fault active"
+                : "Recorded activity"}
           </dd>
           <dt>Events at cursor</dt>
           <dd>{related.length}</dd>
@@ -82,96 +100,135 @@ export function Inspector({
     </aside>
   );
 }
-export function JobDialog({
-  id,
-  run,
-  time,
-  close,
-}: {
-  id: number;
-  run: Run;
-  time: number;
-  close: () => void;
-}) {
-  const j = run.jobs.find((x) => x.id === id);
+export type LiveDetails = {
+  job: Job & { outcome: string | null };
+  attempts: Attempt[];
+  events: Ev[];
+};
+export function JobDialog(
+  props: ({ id: number; run: Run; time: number } | { live: LiveDetails }) & {
+    close: () => void;
+  },
+) {
+  const { close } = props;
+  const drawer = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = drawer.current;
+    const trigger = document.activeElement;
+    el?.showModal();
+    return () => {
+      el?.close();
+      if (trigger instanceof HTMLElement) trigger.focus();
+    };
+  }, []);
+  const j =
+    "live" in props
+      ? props.live.job
+      : props.run.jobs.find((x) => x.id === props.id);
   if (!j) return null;
-  const es = run.events.filter((e) => e.job_id === id && at(run, e) <= time),
-    c = ms(run.experiment.started_at) + time,
-    attempts = run.attempts.filter(
-      (a) => a.job_id === id && ms(a.started_at) <= c,
-    ),
-    result = run.results.find(
-      (x) => x.job_id === id && ms(x.committed_at) <= c,
+  const id = j.id,
+    origin = ms(
+      "live" in props ? j.created_at : props.run.experiment.started_at,
     );
+  const c = "live" in props ? Infinity : origin + props.time;
+  const es =
+    "live" in props
+      ? props.live.events
+      : props.run.events.filter((e) => e.job_id === id && ms(e.at) <= c);
+  const attempts =
+    "live" in props
+      ? props.live.attempts
+      : props.run.attempts.filter(
+          (a) => a.job_id === id && ms(a.started_at) <= c,
+        );
+  const outcome =
+    "live" in props
+      ? props.live.job.outcome
+      : props.run.results.find(
+          (x) => x.job_id === id && ms(x.committed_at) <= c,
+        )?.outcome;
   return (
-    <div className="overlay" onClick={close}>
-      <section
-        role="dialog"
-        aria-label="Job inspector"
-        aria-modal="true"
-        className="drawer"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="panelhead">
-          <span className="mini">JOB INSPECTOR</span>
-          <button aria-label="Close inspector" autoFocus onClick={close}>
-            <X size={18} />
-          </button>
-        </div>
-        <div className="pad">
-          <h2>Job {id}</h2>
-          <p>{human(es.at(-1)?.kind || "unobserved")}</p>
-          <dl>
-            <dt>Task</dt>
-            <dd>{j.spec.type}</dd>
-            <dt>First queue wait</dt>
-            <dd>
-              {attempts.length
-                ? ms(attempts[0].started_at) - ms(j.created_at) + " ms"
-                : "Pending"}
-            </dd>
-            <dt>Attempts</dt>
-            <dd>{attempts.length}</dd>
-          </dl>
-          <h3>Execution history</h3>
-          {attempts.map((a) => (
-            <p className="history" key={a.generation}>
-              <b>
-                Attempt {a.generation} · {a.worker}
-              </b>
-              <br />
-              {a.finished_at && ms(a.finished_at) <= c
-                ? a.reason || "Result committed"
-                : "Lease acquired"}{" "}
-              · {seconds(ms(a.started_at) - ms(run.experiment.started_at))}
-              {ms(a.heartbeat) <= c && (
-                <>
-                  <br />
-                  <span className="muted">
-                    Last recorded lease heartbeat{" "}
-                    {seconds(ms(a.heartbeat) - ms(run.experiment.started_at))} ·
-                    deadline{" "}
-                    {seconds(ms(a.expires) - ms(run.experiment.started_at))}
-                  </span>
-                </>
-              )}
-            </p>
-          ))}
-          <h3>Event timeline</h3>
-          {es.map((e) => (
-            <div className="eventline" key={e.id}>
-              <span className="mono">{seconds(at(run, e))}</span>
-              <span>{human(e.kind)}</span>
-            </div>
-          ))}
-          <h3>
-            <Database size={15} /> Committed result
-          </h3>
-          <pre>{result?.outcome || "Pending at cursor"}</pre>
-          <h3>Trace context</h3>
-          <code className="wrap">{j.traceparent || "No exported context"}</code>
-        </div>
-      </section>
-    </div>
+    <dialog
+      ref={drawer}
+      onCancel={close}
+      onClick={(e) => {
+        if (
+          e.target === e.currentTarget &&
+          e.clientX < e.currentTarget.getBoundingClientRect().left
+        )
+          close();
+      }}
+      role="dialog"
+      aria-label="Job inspector"
+      aria-modal="true"
+      className="drawer"
+    >
+      <div className="panelhead">
+        <span className="mini">JOB INSPECTOR</span>
+        <button aria-label="Close inspector" onClick={close}>
+          <X size={18} />
+        </button>
+      </div>
+      <div className="pad">
+        <h2>Job {id}</h2>
+        <p>
+          {human(
+            es.filter((e) => lifecycle.has(e.kind)).at(-1)?.kind ||
+              "unobserved",
+          )}
+        </p>
+        <dl>
+          <dt>Task</dt>
+          <dd>{j.spec.type}</dd>
+          <dt>First queue wait</dt>
+          <dd>
+            {attempts.length
+              ? ms(attempts[0].started_at) - ms(j.created_at) + " ms"
+              : "Pending"}
+          </dd>
+          <dt>Attempts</dt>
+          <dd>{attempts.length}</dd>
+        </dl>
+        <h3>Execution history</h3>
+        {attempts.map((a) => (
+          <p className="history" key={a.generation}>
+            <b>
+              Attempt {a.generation} · {a.worker}
+            </b>
+            <br />
+            {a.finished_at && ms(a.finished_at) <= c
+              ? a.reason || "Result committed"
+              : "Lease acquired"}{" "}
+            · {seconds(ms(a.started_at) - origin)}
+            {ms(a.heartbeat) <= c && (
+              <>
+                <br />
+                <span className="muted">
+                  Last recorded lease heartbeat{" "}
+                  {seconds(ms(a.heartbeat) - origin)} · deadline{" "}
+                  {seconds(ms(a.expires) - origin)}
+                </span>
+              </>
+            )}
+          </p>
+        ))}
+        <h3>Event timeline</h3>
+        {es.map((e) => (
+          <div className="eventline" key={e.id}>
+            <span className="mono">{seconds(ms(e.at) - origin)}</span>
+            <span>{human(e.kind)}</span>
+          </div>
+        ))}
+        <h3>
+          <Database size={15} /> Committed result
+        </h3>
+        <pre>
+          {outcome ??
+            ("live" in props ? "No committed result" : "Pending at cursor")}
+        </pre>
+        <h3>Trace context</h3>
+        <code className="wrap">{j.traceparent || "No exported context"}</code>
+      </div>
+    </dialog>
   );
 }

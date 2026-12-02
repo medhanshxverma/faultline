@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { test, expect } from "@playwright/test";
 test("replay clock controls every observation and exports the actual run", async ({
   page,
@@ -67,6 +68,17 @@ test("local operator submits a job and launches a measured workload", async ({
   await page.getByLabel("SHA-256 input").fill("playwright");
   await page.getByRole("button", { name: "Submit job" }).click();
   await expect(page.locator("output")).toContainText("Accepted job");
+  const id = (await page.locator("output").innerText()).match(
+    /Accepted job (\d+)/,
+  )![1];
+  await page
+    .getByRole("button", { name: "#" + id + " succeeded", exact: true })
+    .click();
+  const inspector = page.getByRole("dialog", { name: "Job inspector" });
+  await expect(inspector).toContainText(
+    createHash("sha256").update("playwright").digest("hex"),
+  );
+  await inspector.getByRole("button", { name: "Close inspector" }).click();
   await page.getByRole("button", { name: "Workload studio" }).click();
   await page.getByLabel("Experiment name").fill("Browser integration trial");
   await page.getByLabel("Workload", { exact: true }).selectOption("short");

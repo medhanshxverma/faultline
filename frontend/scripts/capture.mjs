@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 
 const repo = fileURLToPath(new URL("../../", import.meta.url));
 const dist = path.join(repo, "frontend", "dist");
-const media = path.join(repo, "docs", "media");
+const media = path.join(repo, "docs", "media", "v2");
 const slug = "worker-crash";
 const readRun = async (name) =>
   JSON.parse(
@@ -37,20 +37,18 @@ const sourceClock = (timestamp) =>
   Date.parse(timestamp) - Date.parse(run.experiment.started_at);
 const fault = run.faults.find((f) => f.kind === "crash" && f.applied_at);
 if (!fault || !later || !result) throw new Error("Incomplete crash recording");
-const ended = sourceClock(run.experiment.completed_at);
-const retryAt = sourceClock(selected.finished_at) + 2;
 const width = 1440,
   height = 1000;
 
-// Captions sit BELOW the unmodified application in the movie. The two screenshots
+// Captions sit below the application in the movie. The screenshots
 // are direct captures of the application on a separate, caption-free headless page.
 const studio = `<!doctype html><meta charset="utf-8"><title>Faultline recording</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#17251f;color:#f3f2e9;overflow:hidden}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#151a1f;color:#edf1f4;overflow:hidden}
 body{display:grid;grid-template-rows:minmax(0,1fr) 130px;font:18px/1.35 system-ui,sans-serif}
-iframe{width:100%;height:100%;border:0;background:#f5f4ef}
-aside{padding:17px 43px 19px;border-top:3px solid #d88653;display:grid;grid-template-columns:220px 1fr;align-items:center;column-gap:30px;}
-small{color:#e4a479;font:600 14px/1.4 ui-monospace,monospace;letter-spacing:.08em;display:block;margin-bottom:6px}
+iframe{width:100%;height:100%;border:0;background:#171c21}
+aside{padding:17px 43px 19px;border-top:2px solid #ff9758;display:grid;grid-template-columns:220px 1fr;align-items:center;column-gap:30px;}
+small{color:#ffa86c;font:600 14px/1.4 ui-monospace,monospace;letter-spacing:.08em;display:block;margin-bottom:6px}
 b{font-size:24px;font-weight:620}p{font-size:24px;line-height:1.35;margin:0;max-width:1050px}
 </style><iframe id="console" src="/" title="Recorded Faultline console"></iframe>
 <aside><div><small>FAULTLINE</small><b id="chapter">Incident replay</b></div><p id="caption">A recorded worker crash, from job admission through result commit.</p></aside>`;
@@ -121,13 +119,20 @@ async function seek(surface, t) {
     .first()
     .waitFor();
 }
-async function showJob(surface) {
-  await seek(surface, ended);
-  await surface
-    .getByLabel("Event filter")
-    .selectOption({ label: "Faults & retries" });
-  await surface.getByRole("button", { name: "#" + job, exact: true }).click();
-  await surface
+async function journey(ui) {
+  await ui.getByRole("button", { name: "Trace job " + job }).click();
+}
+async function milestone(ui, name) {
+  await ui
+    .getByRole("button", { name: new RegExp("^" + name + " at ") })
+    .click();
+}
+async function showJob(ui) {
+  await milestone(ui, "Result committed");
+  await ui
+    .getByRole("button", { name: "Open inspector for job " + job })
+    .click();
+  await ui
     .getByRole("dialog", { name: "Job inspector" })
     .getByText(result.outcome, { exact: true })
     .waitFor();
@@ -150,17 +155,31 @@ try {
   });
   await still.goto(origin);
   await selectRun(still);
-  await seek(still, retryAt);
   await still.evaluate(() => document.fonts.ready);
-  await still.screenshot({
-    path: path.join(media, "control-room.png"),
-    animations: "disabled",
-  });
+  const capture = (name) =>
+    still.screenshot({
+      path: path.join(media, name + ".png"),
+      animations: "disabled",
+    });
+  await capture("control-room");
+  await journey(still);
+  await milestone(still, "Lease expired");
+  await capture("incident-replay");
   await showJob(still);
-  await still.screenshot({
-    path: path.join(media, "job-inspector.png"),
-    animations: "disabled",
-  });
+  await capture("job-inspector");
+  await still.getByRole("button", { name: "Close inspector" }).click();
+  await compare(still);
+  await still.getByRole("button", { name: "Scale benchmarks" }).click();
+  await still
+    .getByLabel("Filter scale trials by job count")
+    .selectOption("1000");
+  await still
+    .getByRole("button", {
+      name: "Inspect scale trial v2-1000-w4-t1",
+      exact: true,
+    })
+    .click();
+  await capture("scale-benchmarks");
   await still.close();
 
   const ctx = await browser.newContext({
@@ -185,77 +204,81 @@ try {
   }
   await selectRun(ui);
   await seek(ui, Math.max(0, sourceClock(fault.applied_at) - 120));
-  await ui.getByLabel("Playback speed").selectOption("0.25");
   await caption(
-    "The workload",
+    "Control room",
     run.summary.accepted +
-      " jobs enter a durable PostgreSQL queue. Two independent Go worker processes claim the work.",
+      " jobs enter a PostgreSQL queue. Two Go worker processes compete for leases.",
   );
-  await wait(4700);
+  await wait(4400);
+  await journey(ui);
+  await milestone(ui, "Lease acquired");
+  await caption(
+    "Job " + job,
+    selected.worker +
+      " acquires generation " +
+      selected.generation +
+      ". Each milestone moves the map, metrics and inspector to the same recorded time.",
+  );
+  await wait(4400);
+  await milestone(ui, "Worker crash");
   await caption(
     "Worker loss",
-    "Play the recorded incident. The highlighted worker exits while it owns unfinished work.",
+    "The worker exits while it owns the job. The interrupted database path and the worker inspector show the fault at this instant.",
   );
-  await ui.getByRole("button", { name: "Play replay" }).click();
-  await ui.getByText("Fault active", { exact: true }).first().waitFor();
-  await wait(1400);
-  await ui.getByRole("button", { name: "Pause replay" }).click();
-  await wait(2500);
-  await seek(ui, retryAt);
-  await ui
-    .getByLabel("Event filter")
-    .selectOption({ label: "Faults & retries" });
-  await ui
-    .getByRole("heading", { name: "Event stream" })
-    .scrollIntoViewIfNeeded();
+  await wait(4500);
+  await milestone(ui, "Lease expired");
   await caption(
-    "Lease expires",
-    "Job " +
-      job +
-      " becomes eligible for another attempt after its worker stops renewing the lease.",
+    "Lease expiry",
+    "Renewals stop. The scheduler records the expired lease and queues a retry.",
   );
-  await wait(4800);
-  await showJob(ui);
+  await wait(4300);
+  await milestone(ui, "New lease");
   await caption(
-    "Job inspector",
-    "The attempt ledger records " +
-      selected.worker +
-      " losing generation " +
-      selected.generation +
-      ". " +
-      later.worker +
+    "Reassignment",
+    later.worker +
       " claims generation " +
       later.generation +
-      " and commits the result.",
+      ". A new fencing token identifies the only attempt allowed to commit.",
   );
-  await wait(6100);
+  await wait(4100);
+  await showJob(ui);
+  await caption(
+    "Result committed",
+    "Job " +
+      job +
+      " finishes. Its ledger contains two attempts and one committed result.",
+  );
+  await wait(4800);
   await ui.getByRole("button", { name: "Close inspector" }).click();
   await compare(ui);
   await caption(
-    "Baseline comparison",
-    "Both matched runs completed " +
-      run.summary.succeeded +
-      " jobs. The crash run needed " +
-      run.summary.retries +
-      (run.summary.retries === 1 ? " retry" : " retries") +
-      " and recorded " +
-      run.summary.duplicate_results +
-      " duplicate results.",
-  );
-  await wait(5000);
-  await caption(
-    "Measured cost",
+    "Matched runs",
     "Throughput changed from " +
       baseline.summary.throughput +
       " to " +
       run.summary.throughput +
-      " jobs/s in these two runs. The comparison keeps their workload and host settings available.",
+      " jobs/s in this matched pair. Both completed " +
+      run.summary.succeeded +
+      " jobs.",
   );
-  await wait(5400);
+  await wait(4700);
+  await ui.getByRole("button", { name: "Scale benchmarks" }).click();
+  await ui.getByLabel("Filter scale trials by job count").selectOption("1000");
+  await ui
+    .getByRole("button", {
+      name: "Inspect scale trial v2-1000-w4-t1",
+      exact: true,
+    })
+    .click();
+  await caption(
+    "Scale trials",
+    "Inspect throughput, tail latency and database wait observations for individual trials. Each row exports its original measurements.",
+  );
+  await wait(4400);
   await ctx.close();
   await movie.saveAs(path.join(media, "faultline-walkthrough.webm"));
   console.log(
-    "Captured two screenshots and the guided walkthrough in docs/media.",
+    "Captured four screenshots and a guided walkthrough in docs/media/v2.",
   );
 } finally {
   await browser?.close();

@@ -6,6 +6,7 @@ type Row = {
   expected_duration_ms: number;
   source_dataset: string;
   synthetic: boolean;
+  workload_type: string;
 };
 const sources = Object.fromEntries(
   Object.entries(
@@ -15,6 +16,34 @@ const sources = Object.fromEntries(
     }),
   ).map(([p, r]) => [p.split("/").pop()!.replace(".json", ""), r]),
 );
+const origins: Record<string, string> = {
+  "aggregate-derived": "Modeled within measured minutes",
+  "task-event-trace": "Observed task event timestamps",
+  "invocation-trace": "Observed invocation timestamps",
+  "synthetic-duration": "Seeded synthetic arrivals",
+};
+const actions: Record<string, string> = {
+  crash:
+    "Terminate the worker process. Its unfinished leases can expire and be claimed again.",
+  drain: "Stop new claims on the target worker while its active jobs finish.",
+  slow: "Delay execution on the target worker while its leases remain active.",
+  latency: "Delay traffic on the workers’ PostgreSQL proxy.",
+  disconnect:
+    "Interrupt the workers’ PostgreSQL connections through the proxy.",
+};
+function scales(rows: Row[]) {
+  if (rows[0].workload_type === "synthetic-duration")
+    return { speed: 1, duration_scale: 1 };
+  const peak = Math.max(...rows.map((r) => r.expected_duration_ms));
+  // Keep the largest task in the source near one second for interactive trials.
+  return {
+    speed: 100,
+    duration_scale: Math.max(
+      0.001,
+      Math.min(0.012, Math.floor(1000000 / Math.max(1, peak)) / 1000),
+    ),
+  };
+}
 export function Studio({
   fault,
   live,
@@ -48,11 +77,32 @@ export function Studio({
   const rows = sources[cfg.workload],
     chosen = rows.slice(0, cfg.count),
     maxT = Math.max(1, chosen.at(-1)?.relative_arrival_ms || 0);
+  const durations = chosen
+    .map((r) => Math.round(r.expected_duration_ms * cfg.duration_scale))
+    .sort((a, b) => a - b);
+  const q = (p: number) => {
+    if (!durations.length) return "—";
+    const x = p * (durations.length - 1);
+    return (
+      Math.round(
+        durations[Math.floor(x)] * (1 - (x % 1)) +
+          durations[Math.ceil(x)] * (x % 1),
+      ) + " ms"
+    );
+  };
+  const invalid = chosen.some(
+    (r) => r.expected_duration_ms * cfg.duration_scale > 10000,
+  )
+    ? "The longest task exceeds 10 seconds. Reduce the duration multiplier."
+    : maxT / cfg.speed > 300000
+      ? "The arrival window exceeds five minutes. Increase the arrival speed."
+      : "";
   const bins = Array.from({ length: 26 }, () => 0);
   for (const r of chosen)
     bins[Math.min(25, Math.floor((r.relative_arrival_ms / maxT) * 26))]++;
   async function submit() {
     fail("");
+    if (invalid) return;
     if (!live) {
       download("faultline-experiment.json", cfg);
       return;
@@ -100,8 +150,7 @@ export function Studio({
                   ...c,
                   workload: w,
                   count: Math.min(c.count, sources[w].length),
-                  speed: w.startsWith("azure") ? 100 : 1,
-                  duration_scale: w.startsWith("azure") ? 0.012 : 1,
+                  ...scales(sources[w]),
                 }));
               }}
             >
@@ -114,7 +163,7 @@ export function Studio({
           </label>
           {(
             [
-              ["count", "Job count", 1, rows.length, 1],
+              ["count", "Job count", 1, Math.min(rows.length, 1000), 1],
               ["speed", "Arrival speed multiplier", 0.1, 10000, 0.1],
               ["duration_scale", "Duration multiplier", 0.001, 10, 0.001],
               ["capacity", "Admission limit", 1, 1000, 1],
@@ -224,7 +273,7 @@ export function Studio({
             {live ? <Play size={15} /> : <Download size={15} />}
             {live ? "Start experiment" : "Export configuration"}
           </button>
-          {err && <p role="alert">{err}</p>}
+          {(invalid || err) && <p role="alert">{invalid || err}</p>}
         </div>
       </form>
       <aside className="paper preview">
@@ -251,15 +300,28 @@ export function Studio({
             <dd>{chosen.length}</dd>
             <dt>Timing source</dt>
             <dd>
-              {cfg.workload === "azure-2021"
-                ? "Invocation records"
-                : cfg.workload === "azure-2019"
-                  ? "Generated within observed minutes"
-                  : "Seeded fixture"}
+              {origins[rows[0].workload_type] ||
+                (rows[0].synthetic ? "Modeled arrivals" : "Observed timing")}
             </dd>
             <dt>Execution model</dt>
             <dd>Duration replay</dd>
+            <dt>Scaled task p50 / p95</dt>
+            <dd>
+              {q(0.5)} / {q(0.95)}
+            </dd>
+            <dt>Longest scaled task</dt>
+            <dd>{q(1)}</dd>
           </dl>
+          {fault && (
+            <section className="faultWindow">
+              <h3>Fault window</h3>
+              <p>
+                <b>{cfg.target}</b> · +{(cfg.onset_ms / 1000).toFixed(2)} to +
+                {((cfg.onset_ms + cfg.fault_ms) / 1000).toFixed(2)} s
+              </p>
+              <p>{actions[cfg.fault]}</p>
+            </section>
+          )}
           {!live && (
             <p className="note">
               This recorded workspace exports configurations. The local lab

@@ -12,7 +12,7 @@ export function Signal({
   const total = length(run),
     x = scaleLinear().domain([0, total]).range([0, 720]);
   let n = 0,
-    max = 1;
+    max = 0;
   const pts: [number, number][] = [[0, 0]];
   const queued = new Set<number>();
   for (const e of run.events) {
@@ -27,7 +27,9 @@ export function Signal({
     max = Math.max(max, n);
   }
   pts.push([time, n]);
-  const y = scaleLinear().domain([0, max]).range([77, 8]);
+  const y = scaleLinear()
+    .domain([0, Math.max(1, max)])
+    .range([77, 8]);
   let line = "M0 77";
   for (const [t, v] of pts) line += " H" + x(t) + " V" + y(v);
   return (
@@ -54,15 +56,15 @@ export function Signal({
             x2="720"
             y1={yy}
             y2={yy}
-            stroke="#d3dbd0"
+            stroke="#36444e"
             strokeDasharray="3 5"
           />
         ))}
-        <path d={line + " V77 H0 Z"} fill="#a6baa6" opacity=".48" />
+        <path d={line + " V77 H0 Z"} fill="#607f98" opacity=".48" />
         <path
           d={line}
           fill="none"
-          stroke="#3c6851"
+          stroke="#a3c7e4"
           strokeWidth="2"
           vectorEffect="non-scaling-stroke"
         />
@@ -71,7 +73,7 @@ export function Signal({
           x2={x(time)}
           y1="1"
           y2="81"
-          stroke="#bd5b2d"
+          stroke="#ff9b59"
           strokeDasharray="3 3"
         />
       </svg>
