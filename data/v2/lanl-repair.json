@@ -1,0 +1,12 @@
+{
+  "source": "Schroeder and Gibson, DSN 2006, Table 2, printed page 8",
+  "unit": "minutes",
+  "median_repair": {
+    "software": 33,
+    "hardware": 64,
+    "network": 70,
+    "all_causes": 54
+  },
+  "type": "published aggregate",
+  "raw_trace": "unavailable from official release at verification"
+}

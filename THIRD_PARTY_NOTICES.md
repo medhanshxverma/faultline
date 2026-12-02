@@ -731,3 +731,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
+
+## V2 workload extracts and research credits
+
+Google ClusterData 2011 v2.1 and its trace documentation are distributed under CC BY 4.0. Credit Google, John Wilkes and Charles Reiss. Faultline selected 128 submit/schedule/finish sequences from shard 00001, converted timestamps and durations to integer milliseconds, mapped priorities, and retained selected resource requests and source positions. [Google release](https://github.com/google/cluster-data/blob/48b12446464b0422abcc18e0ec5b0b13e2f3a90c/ClusterData2011_2.md) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [Methods and source hashes](docs/data_v2.md)
+
+The Microsoft credits and CC BY 4.0 terms above also apply to the V2 day-eleven 2021 invocation slice and day-two 2019 aggregate-derived schedule. The Alibaba Cluster Trace Program, published by Alibaba Group, supplied the restricted research input for the V2 dependency counts. The V2 LANL repair statistics were transcribed from Table 2 of Schroeder and Gibson (DSN 2006). Gary Grider, Laura Davey, James Nunez and LANL’s Computing, Communications, and Networking Division collected and cleared the source failure records. [Alibaba usage terms](https://github.com/alibaba/clusterdata/blob/3858992ca41bf92082e6d6522ddf0bebd14e838b/README.md) · [LANL release acknowledgement](https://www.usenix.org/lanl-data) · [Paper](https://www.pdl.cmu.edu/ftp/associated/dsn06.pdf)

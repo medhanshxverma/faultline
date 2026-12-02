@@ -1,0 +1,80 @@
+{
+  "invocations_member": "invocations_per_function_md.anon.d02.csv",
+  "durations_member": "function_durations_percentiles.anon.d02.csv",
+  "minutes": [
+    721,
+    722,
+    723,
+    724,
+    725,
+    726
+  ],
+  "generated_origin_ms": 2500,
+  "cohorts": [
+    {
+      "app": "16cc0b0d6a30aa79e0a1f5a2efb3c44e310fa90e1e060c1a6bfc4f3374ee7838",
+      "function": "4cd30dc5400766df9735dd7616dda2ef599e4ca10b3c4cbceaca08c0ff6a7baa",
+      "invocation_row": 50,
+      "duration_row": 2460,
+      "trigger": "queue",
+      "counts": [
+        5,
+        4,
+        1,
+        1,
+        6,
+        1
+      ],
+      "median_interval_mean_ms": 31
+    },
+    {
+      "app": "8bb849e5ea2a8ed4c2a5e1883afa33c5fa3c2df77d17d457b317d66d6afcc329",
+      "function": "448f52cbecea4af606af9f2a5636ae7a1f7e144397318b3948fdbe3faf74c1a5",
+      "invocation_row": 78,
+      "duration_row": 2764,
+      "trigger": "queue",
+      "counts": [
+        12,
+        0,
+        0,
+        0,
+        0,
+        3
+      ],
+      "median_interval_mean_ms": 9
+    },
+    {
+      "app": "3f9fb0df8cc1017c171a7f07afd0fd8ca810f9a6f422a0872c1d3c471eb080b6",
+      "function": "d3e5f5f37c3a7cc5d0d305b7a9f05683635edf11a3ff13e54edac2e7edab27ae",
+      "invocation_row": 91,
+      "duration_row": 4232,
+      "trigger": "queue",
+      "counts": [
+        0,
+        1,
+        0,
+        8,
+        0,
+        3
+      ],
+      "median_interval_mean_ms": 3226
+    },
+    {
+      "app": "30c306a0019e573237ef8e486c28bc742af08dd7b64c5720e46828ac295b946b",
+      "function": "b937c1821c6ede34645cbf2d9f6cc8bcd679c7398da078bcb23357beeb05af88",
+      "invocation_row": 107,
+      "duration_row": 3782,
+      "trigger": "http",
+      "counts": [
+        5,
+        0,
+        6,
+        1,
+        0,
+        2
+      ],
+      "median_interval_mean_ms": 43
+    }
+  ],
+  "rows": 59
+}

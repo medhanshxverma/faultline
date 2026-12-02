@@ -1,0 +1,114 @@
+{
+  "preprocessing_version": "2.0",
+  "sources": {
+    "azure-2021": {
+      "url": "https://raw.githubusercontent.com/Azure/AzurePublicDataset/77ed9f007086c68a9780a2091a1259523fef508d/data/AzureFunctionsInvocationTraceForTwoWeeksJan2021.rar",
+      "bytes": 18444269,
+      "sha256": "8bb5d1c82e89e467062b6582996232df24edfebadbaf3287a8c985ca178ba92d"
+    },
+    "azure-2019": {
+      "url": "https://github.com/Azure/AzurePublicDataset/releases/download/dataset-functions-2019/azurefunctions_dataset2019_azurefunctions-dataset2019.tar.xz",
+      "bytes": 142968140,
+      "sha256": "aff8b3ca7240a41a109e4ee598e0a96e45fcb92e7b8395ac19cb3748cd260d89"
+    },
+    "alibaba-2018": {
+      "url": "https://aliopentrace.oss-cn-beijing.aliyuncs.com/v2018Traces/batch_task.tar.gz",
+      "bytes": 65536,
+      "sha256": "3e61cdcb59a344b4fbc10d2ac7889cdfc0c001718e86eaa4978a09d8fa17ffa3",
+      "range": "bytes=0-65535"
+    },
+    "borg-shard": {
+      "url": "https://storage.googleapis.com/clusterdata-2011-2/task_events/part-00001-of-00500.csv.gz?generation=1416266797421000",
+      "bytes": 924634,
+      "sha256": "c122f250cf1f9817dc722a5b7457eb5caf122619accfada078de66d40f311501"
+    },
+    "borg-schema": {
+      "url": "https://storage.googleapis.com/clusterdata-2011-2/schema.csv?generation=1416303544498000",
+      "bytes": 3963,
+      "sha256": "b3490ab5ad8806ef30eb5bdf432b662bc4e280abdec549bb3c3edb4b1ab6baeb"
+    },
+    "lanl-paper": {
+      "url": "https://www.pdl.cmu.edu/ftp/associated/dsn06.pdf",
+      "bytes": 469280,
+      "sha256": "63e80dcdbfc569c19851d2c5109c73589beffe37d0e0c96fa5fcb702d7cfe799"
+    }
+  },
+  "samples": {
+    "v2-azure-2021-day11": {
+      "workload": "workloads/v2-azure-2021-day11.json",
+      "sha256": "9b1395087c5e0a5d83cc5eb54b994e293121e43bd08ce6ae85bc215f4411c099",
+      "rows": 512,
+      "metadata": "v2/v2-azure-2021-day11.json",
+      "metadata_sha256": "2c5e5168d3f66a69ecc2545515240a7b4f4e8700a1ba9d07c24fc6b358a1b4c5",
+      "source_keys": [
+        "azure-2021"
+      ],
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    "v2-azure-2019-day02": {
+      "workload": "workloads/v2-azure-2019-day02.json",
+      "sha256": "7726720d4e4473155d153fdd859fb6e80bd5015545d3b2f72880195aea99297b",
+      "rows": 59,
+      "metadata": "v2/v2-azure-2019-day02.json",
+      "metadata_sha256": "fa4e1e566eba8b95901525c2828e027973dcf9799153ae91a7719475a091523f",
+      "source_keys": [
+        "azure-2019"
+      ],
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    "v2-borg-2011": {
+      "workload": "workloads/v2-borg-2011.json",
+      "sha256": "80e7f0577108032d7ee3abeb1d31ef76f4db5e5eb51f76e953322a347093adc9",
+      "rows": 128,
+      "metadata": "v2/v2-borg-2011.json",
+      "metadata_sha256": "52e78e331a1992a393982f7ac30d79126a424f6da556cf51b966d9c4b6e244b6",
+      "source_keys": [
+        "borg-shard",
+        "borg-schema"
+      ],
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    "alibaba-2018-prefix": {
+      "metadata": "v2/alibaba-2018-prefix.json",
+      "metadata_sha256": "c754cd8f613de1e39927c5ea13764f4864e84c8fb3e6bc14222a5eeeb7ba0dd4",
+      "source_keys": [
+        "alibaba-2018"
+      ],
+      "distribution": "aggregate research findings only"
+    },
+    "lanl-repair": {
+      "metadata": "v2/lanl-repair.json",
+      "metadata_sha256": "d7ba39ab3886ce0d4143800d600140b86a777436bc979d551f1ce72e09b1363d",
+      "source_keys": [
+        "lanl-paper"
+      ],
+      "distribution": "aggregate research findings only"
+    }
+  },
+  "attribution": {
+    "azure": {
+      "publisher": "Microsoft",
+      "license": "CC BY 4.0",
+      "references": "docs/data_sources.md"
+    },
+    "borg": {
+      "publisher": "Google",
+      "authors": "John Wilkes and Charles Reiss",
+      "documentation": "https://github.com/google/cluster-data/blob/48b12446464b0422abcc18e0ec5b0b13e2f3a90c/ClusterData2011_2.md"
+    },
+    "alibaba": {
+      "publisher": "Alibaba Group",
+      "use": "research and study",
+      "documentation": "https://github.com/alibaba/clusterdata/tree/3858992ca41bf92082e6d6522ddf0bebd14e838b/cluster-trace-v2018"
+    },
+    "lanl": {
+      "publisher": "Los Alamos National Laboratory",
+      "release": "LA-UR-05-7318",
+      "catalog": "https://usrc.lanl.gov/data/failure-data.php",
+      "paper": "https://www.pdl.cmu.edu/ftp/associated/dsn06.pdf"
+    }
+  }
+}

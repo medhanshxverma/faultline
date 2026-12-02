@@ -1,0 +1,17 @@
+{
+  "inspected_rows": 4096,
+  "first_row": 129,
+  "last_row": 4224,
+  "distinct_jobs": 1166,
+  "worker_reported_task_states": {
+    "Failed": 21,
+    "Running": 33,
+    "Terminated": 4029,
+    "Waiting": 13
+  },
+  "valid_terminated_durations": 4029,
+  "median_task_duration_s": 8,
+  "structured_task_nodes": 3395,
+  "predecessor_mentions": 2713,
+  "predecessor_mentions_found_in_slice": 2711
+}

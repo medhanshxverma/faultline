@@ -1,0 +1,9 @@
+{
+  "member": "AzureFunctionsInvocationTraceForTwoWeeksJan2021.txt",
+  "source_rows_checked": 1980951,
+  "window_start_s": 864000,
+  "window_end_exclusive_s": 867600,
+  "eligible_rows": 17694,
+  "arrival_origin_s": "864000.0090200577",
+  "rows": 512
+}
