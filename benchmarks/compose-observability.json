@@ -1,0 +1,25 @@
+{
+  "experiment": "84432544-a4f4-49f5-ae42-619716f3645f",
+  "job_id": 84,
+  "trace_id": "83b36db426ee1e05f51b74c95ff90d1d",
+  "observed_span_names": [
+    "db.begin",
+    "db.commit",
+    "db.insert",
+    "db.select",
+    "db.update",
+    "queue.settle_attempt",
+    "result.commit",
+    "scheduler.admit_due_jobs",
+    "worker.execute"
+  ],
+  "prometheus_active_workers": "2",
+  "grafana_dashboard": "Faultline / queue & recovery",
+  "grafana_panels": 6,
+  "vm": {
+    "arch": "arm64",
+    "cpus": 3,
+    "memory_gib": 4,
+    "disk_gib": 16
+  }
+}

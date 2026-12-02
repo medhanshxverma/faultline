@@ -604,7 +604,7 @@ function App() {
               }}
             />
           )}
-          {tab === "Comparison" && <Compare />}
+          {tab === "Comparison" && <Compare localRuns={live ? runs : []} />}
           {tab === "Research library" && <Library />}
           <footer>
             <span>

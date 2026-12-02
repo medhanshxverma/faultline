@@ -1,0 +1,110 @@
+Go, native PostgreSQL, race detector
+
+?   	faultline/cmd/faultline	[no test files]
+=== RUN   TestTaskAndBounds
+--- PASS: TestTaskAndBounds (0.00s)
+=== RUN   TestConcurrentClaimsAndIdempotency
+--- PASS: TestConcurrentClaimsAndIdempotency (0.11s)
+=== RUN   TestExpiredAndSupersededCompletion
+--- PASS: TestExpiredAndSupersededCompletion (0.33s)
+=== RUN   TestDeadLetterPriorityAndCapacity
+--- PASS: TestDeadLetterPriorityAndCapacity (0.04s)
+=== RUN   TestFencingAfterLockWait
+--- PASS: TestFencingAfterLockWait (0.34s)
+PASS
+ok  	faultline/internal/lab	1.980s
+
+Data and recording invariants
+
+test_2019_generated_counts_recover_source_bins (test_data.WorkloadTests.test_2019_generated_counts_recover_source_bins) ... ok
+test_2021_relative_time_and_units (test_data.WorkloadTests.test_2021_relative_time_and_units) ... ok
+test_catalog_shape (test_data.WorkloadTests.test_catalog_shape) ... ok
+test_limits_and_failure_profiles (test_data.WorkloadTests.test_limits_and_failure_profiles) ... ok
+test_publisher_sample_integrity (test_data.WorkloadTests.test_publisher_sample_integrity) ... ok
+test_reject_changed_schema_and_bad_timings (test_data.WorkloadTests.test_reject_changed_schema_and_bad_timings) ... ok
+test_synthetic_inputs_match_source_and_checksums (test_data.WorkloadTests.test_synthetic_inputs_match_source_and_checksums) ... ok
+test_every_archive_reconciles_from_original_events (test_recordings.Recordings.test_every_archive_reconciles_from_original_events) ... ok
+test_fault_examples_show_the_promised_effect (test_recordings.Recordings.test_fault_examples_show_the_promised_effect) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.045s
+
+OK
+
+API outage and admission control
+
+PASS pause held durable cursor; resume advanced it; cancel closed active attempts.
+PASS disconnected API returned HTTP 503; restored API reused the key and worker committed a result.
+
+Final macOS native browser checks
+
+
+> faultline-console@0.1.0 test
+> playwright test
+
+
+Running 4 tests using 1 worker
+
+(node:33107) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 tests/console.spec.ts:2:1 › replay clock controls every observation and exports the actual run (441ms)
+  ✓  2 tests/console.spec.ts:33:1 › studio, failure recipes, comparisons and research at phone width (417ms)
+  ✓  3 tests/console.spec.ts:58:1 › local operator submits a job and launches a measured workload (1.7s)
+  ✓  4 tests/console.spec.ts:98:1 › wrong operator token shows actual API error (220ms)
+
+  4 passed (3.2s)
+
+Final lightweight Linux Compose browser checks
+
+
+> faultline-console@0.1.0 test
+> playwright test
+
+
+Running 4 tests using 1 worker
+
+(node:33235) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 tests/console.spec.ts:2:1 › replay clock controls every observation and exports the actual run (657ms)
+  ✓  2 tests/console.spec.ts:33:1 › studio, failure recipes, comparisons and research at phone width (454ms)
+  ✓  3 tests/console.spec.ts:58:1 › local operator submits a job and launches a measured workload (505ms)
+  ✓  4 tests/console.spec.ts:98:1 › wrong operator token shows actual API error (224ms)
+
+  4 passed (2.3s)
+
+k6 fixed arrival rate
+
+
+
+  █ THRESHOLDS
+
+    checks
+    ✓ 'rate==1' rate=100.00%
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 201     20.096312/s
+    checks_succeeded...: 100.00% 201 out of 201
+    checks_failed......: 0.00%   0 out of 201
+
+    ✓ durably accepted
+
+    CUSTOM
+    admission_rejections...........: 0     0/s
+
+    HTTP
+    http_req_duration..............: avg=3.01ms min=633µs    med=1.18ms max=160.41ms p(90)=2.77ms p(95)=4.11ms
+      { expected_response:true }...: avg=3.01ms min=633µs    med=1.18ms max=160.41ms p(90)=2.77ms p(95)=4.11ms
+    http_req_failed................: 0.00% 0 out of 201
+    http_reqs......................: 201   20.096312/s
+
+    EXECUTION
+    iteration_duration.............: avg=3.34ms min=730.08µs med=1.36ms max=160.7ms  p(90)=2.94ms p(95)=4.92ms
+    iterations.....................: 201   20.096312/s
+    vus............................: 0     min=0        max=1
+    vus_max........................: 4     min=4        max=4
+
+    NETWORK
+    data_received..................: 29 kB 2.9 kB/s
+    data_sent......................: 67 kB 6.7 kB/s

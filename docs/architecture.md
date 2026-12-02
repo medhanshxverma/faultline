@@ -19,7 +19,7 @@ Normalized workload ── scheduler ── admission / reclaim ──┼── 
                           │                              │     jobs / attempts
                           │ fixed local fault            │     events / results
                           ▼                              │     experiments / faults
-                       Toxiproxy ◀── worker A / B ───────┘
+                       Toxiproxy ◀── worker A / B        │
                           └──────── worker DB traffic ───────▶ PostgreSQL
 
 Go services ── OTLP/HTTP ── collector ── Jaeger

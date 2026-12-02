@@ -25,6 +25,7 @@ export type Attempt = {
   started_at: string;
   finished_at: string | null;
   expires: string;
+  heartbeat: string;
   reason: string | null;
 };
 export type Config = {
@@ -183,4 +184,56 @@ export async function api<T>(
     }
   }
   return res.json();
+}
+
+/** Compute the comparison columns for a completed local run from its read-consistent export. */
+export function localSummary(r: Run): NonNullable<Run["summary"]> {
+  const queued = new Set<number>();
+  let peak = 0;
+  for (const e of r.events) {
+    if (!e.job_id) continue;
+    if (e.kind === "queued" || e.kind === "retry_wait") queued.add(e.job_id);
+    if (e.kind === "running" || e.kind === "cancelled") queued.delete(e.job_id);
+    peak = Math.max(peak, queued.size);
+  }
+  const successes = r.jobs.filter((j) => j.status === "succeeded");
+  const jobs = new Map(r.jobs.map((j) => [j.id, j]));
+  function p95(samples: number[]) {
+    if (!samples.length) return null;
+    samples.sort((a, b) => a - b);
+    const pos = (samples.length - 1) * 0.95,
+      lo = Math.floor(pos);
+    return (
+      Math.round(
+        (samples[lo] + (samples[Math.ceil(pos)] - samples[lo]) * (pos - lo)) *
+          100,
+      ) / 100
+    );
+  }
+  const onset = r.events.find((e) => e.kind === "fault_applied");
+  const recovered =
+    onset &&
+    r.events.find(
+      (e) =>
+        e.kind === "succeeded" &&
+        (e.attempt ?? 0) > 1 &&
+        ms(e.at) >= ms(onset.at),
+    );
+  return {
+    throughput: Math.round((successes.length / length(r)) * 100000) / 100,
+    accepted: r.jobs.length,
+    succeeded: successes.length,
+    rejected: r.experiment.rejected,
+    p95_ms: p95(successes.map((j) => ms(j.updated_at) - ms(j.created_at))),
+    wait_p95_ms: p95(
+      r.attempts
+        .filter((a) => a.generation === 1)
+        .map((a) => ms(a.started_at) - ms(jobs.get(a.job_id)!.created_at)),
+    ),
+    queue_peak: peak,
+    retries: r.jobs.reduce((n, j) => n + Math.max(0, j.attempt - 1), 0),
+    duplicate_results:
+      r.results.length - new Set(r.results.map((x) => x.job_id)).size,
+    recovery_ms: onset && recovered ? ms(recovered.at) - ms(onset.at) : null,
+  };
 }

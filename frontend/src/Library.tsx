@@ -1,6 +1,12 @@
 import { useState } from "react";
 import Markdown from "react-markdown";
-import { recordings } from "./model";
+import {
+  recordings,
+  api,
+  localSummary,
+  type Run,
+  type Experiment,
+} from "./model";
 const docs = Object.fromEntries(
   Object.entries(
     import.meta.glob<string>("../../docs/*.md", {
@@ -47,12 +53,35 @@ export function Library() {
     </div>
   );
 }
-export function Compare() {
+export function Compare({ localRuns = [] }: { localRuns?: Experiment[] }) {
   const [a, A] = useState("baseline"),
     [b, B] = useState("worker-crash");
-  const runs = [recordings[a], recordings[b]];
+  const [loaded, cache] = useState<Record<string, Run>>({});
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  async function choose(id: string, set: (value: string) => void) {
+    if (recordings[id] || loaded[id]) {
+      set(id);
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const r = await api<Run>("experiments/" + id);
+      r.summary = localSummary(r);
+      cache((old) => ({ ...old, [id]: r }));
+      set(id);
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const runs = [recordings[a] || loaded[a], recordings[b] || loaded[b]];
   const settings = runs.map((r) => r.experiment.config);
   const comparable =
+    runs[0].experiment.environment.arch ===
+      runs[1].experiment.environment.arch &&
     runs[0].experiment.checksum === runs[1].experiment.checksum &&
     runs[0].experiment.environment.host_class ===
       runs[1].experiment.environment.host_class &&
@@ -74,7 +103,23 @@ export function Compare() {
           {[a, b].map((v, i) => (
             <label key={i}>
               {i ? "Comparison" : "Baseline"}
-              <select value={v} onChange={(e) => (i ? B : A)(e.target.value)}>
+              <select
+                aria-label={i ? "Comparison run" : "Baseline run"}
+                value={v}
+                disabled={busy}
+                onChange={(e) => void choose(e.target.value, i ? B : A)}
+              >
+                {localRuns.length > 0 && (
+                  <optgroup label="Local completed experiments">
+                    {localRuns
+                      .filter((r) => r.status === "completed")
+                      .map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.name} · {r.id.slice(0, 8)}
+                        </option>
+                      ))}
+                  </optgroup>
+                )}
                 {Object.entries(recordings).map(([k, r]) => (
                   <option key={k} value={k}>
                     {r.experiment.name} · {k}
@@ -84,6 +129,7 @@ export function Compare() {
             </label>
           ))}
         </div>
+        {error && <p role="alert">{error}</p>}
         <table>
           <thead>
             <tr>

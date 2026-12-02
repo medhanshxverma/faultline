@@ -14,7 +14,7 @@ The runner limits runs to 1,000 jobs, five minutes of arrivals and ten seconds p
 
 The static site embeds fixed recordings. Live mode requires a loopback API. A snapshot reconstructs logical node observations from persisted events. The live registry exposes recent heartbeat times and process IDs via boot UUIDs. The archived diagram does not have continuous per-process CPU samples or subsecond heartbeat histories. Browser times have millisecond display resolution, while PostgreSQL retains finer timestamps. Named network and crash events mark controller or worker acknowledgments. The independent lease and job events provide observed consequences.
 
-Retention uses the explicit `faultline prune` maintenance command for finished runs or terminal standalone jobs older than 30 days. Export JSON before pruning. Jaeger's in-memory backend has an independent bounded lifetime. The first published-in-the-bundle incident recordings precede the addition of scheduler trace context. The later word-count trace is included in the benchmarks directory.
+Retention uses the explicit `faultline prune` maintenance command for finished runs or terminal standalone jobs older than 30 days. Export JSON before pruning. Jaeger's in-memory backend has an independent bounded lifetime. The first archived incident recordings precede the addition of scheduler trace context. The later word-count trace is included in the benchmarks directory.
 
 ## Development and ownership
 

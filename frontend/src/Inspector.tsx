@@ -144,6 +144,17 @@ export function JobDialog({
                 ? a.reason || "Result committed"
                 : "Lease acquired"}{" "}
               · {seconds(ms(a.started_at) - ms(run.experiment.started_at))}
+              {ms(a.heartbeat) <= c && (
+                <>
+                  <br />
+                  <span className="muted">
+                    Last recorded lease heartbeat{" "}
+                    {seconds(ms(a.heartbeat) - ms(run.experiment.started_at))} ·
+                    deadline{" "}
+                    {seconds(ms(a.expires) - ms(run.experiment.started_at))}
+                  </span>
+                </>
+              )}
             </p>
           ))}
           <h3>Event timeline</h3>

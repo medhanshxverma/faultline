@@ -1,6 +1,6 @@
 # Experiment methodology
 
-The bundled measurements were made locally on an Apple M5 with 10 logical CPUs and 16 GiB of unified memory, macOS 27.2.1 arm64. The baseline processes ran natively with PostgreSQL 17.12, Go 1.27.4 and Toxiproxy 2.13.0. Worker capacity was two. The default pool had two independent processes. No CPU or memory reservation was applied. Hardware contention, Go scheduling, database timings and randomized retry jitter introduce run-to-run variation. See the code revision in each recording.
+The native benchmark series was measured on an Apple M5 with 10 logical CPUs and 16 GiB of unified memory, macOS 27.2.1 arm64. The baseline processes ran natively with PostgreSQL 17.12, Go 1.27.4 and Toxiproxy 2.13.0. Two additional Compose recordings ran on Linux arm64 in a VM with three vCPUs and 4 GiB of RAM. The measurement driver ran on the Mac. Worker capacity was two. The default pool had two independent processes. No CPU or memory reservation was applied. Hardware contention, Go scheduling, database timings and randomized retry jitter introduce run-to-run variation. See the code revision in each recording.
 
 ## Inputs and timing
 

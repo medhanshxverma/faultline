@@ -78,6 +78,22 @@ test("local operator submits a job and launches a measured workload", async ({
   await expect(page.locator(".transport")).toContainText("completed", {
     timeout: 12000,
   });
+  await page.getByRole("button", { name: "Comparison", exact: true }).click();
+  const local = page
+    .getByLabel("Comparison run")
+    .locator("optgroup option")
+    .filter({ hasText: "Browser integration trial" })
+    .first();
+  await page
+    .getByLabel("Comparison run")
+    .selectOption((await local.getAttribute("value")) as string);
+  await expect(
+    page
+      .locator("tr")
+      .filter({ hasText: "Accepted jobs" })
+      .locator("td")
+      .last(),
+  ).toHaveText("6");
 });
 test("wrong operator token shows actual API error", async ({ page }) => {
   test.skip(!process.env.OPERATOR_TOKEN, "local lab required");
