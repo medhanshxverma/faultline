@@ -23,7 +23,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 import uuid
 
-from measure import analyze, config
+from measure import analyze, config, stamp
 
 ROOT = Path(__file__).resolve().parents[1]
 NAMES = ["worker-a", "worker-b", "worker-c"]
@@ -186,8 +186,10 @@ class PrivateLab:
 
     def restart(self,run,role,old_boot):
         self.worker(role)
-        boot=wait(lambda:(self.registry().get(role) if self.registry().get(role) not in (None,old_boot) else None),
-                  role+" did not re-register with a new boot id")
+        def boot_changed():
+            new=self.registry().get(role)
+            return new if new and new!=old_boot else None
+        boot=wait(boot_changed,role+" did not re-register with a new boot id")
         self.mark(run,"process_registered",role,"supervisor observed new boot UUID "+boot)
         return boot
 
@@ -205,8 +207,14 @@ def in_flight(lab,run,roles):
 
 
 def abrupt(lab,run,roles):
-    leases=in_flight(lab,run,roles)
-    before=lab.registry()
+    registry={w["id"]:w for w in lab.api("/workers") if w["healthy"]}
+    def current_boot_leases():
+        snap=lab.snapshot(run)
+        claims={r:[a for a in active(snap,r)
+                   if stamp(a["started_at"])>=stamp(registry[r]["registered_at"])] for r in roles}
+        return claims if all(claims.values()) else None
+    leases=wait(current_boot_leases,"expected unfinished work acquired by the current boots")
+    before={r:registry[r]["boot"] for r in roles}
     dispatched=[]
     for role in roles:
         dispatched.append(time.monotonic_ns())
@@ -288,6 +296,81 @@ def graceful(lab):
     return run,dict(signal="SIGTERM",completed_before_exit=sorted(ids),original_boot=old,replacement_boot=boot)
 
 
+def measured_latency(lab):
+    env=dict(lab.env,DATABASE_URL=lab.worker_dsn)
+    def sample():
+        raw=subprocess.check_output([str(lab.path/"probe"),"rtt","worker-db"],env=env,timeout=12)
+        return json.loads(raw)
+    before=sample()
+    run=lab.start(config("Measured latency on the worker DB route","constant",count=64,
+                          fault="latency",target="worker-db",fault_ms=3000,onset_ms=100))
+    wait(lambda:any(f["applied_at"] and not f["ended_at"] for f in lab.snapshot(run)["faults"]),"latency apply")
+    during=sample()
+    record=lab.complete(run)
+    after=sample()
+    fault=record["faults"][0]
+    assert stamp(fault["applied_at"])<=stamp(during["started_at"])<=stamp(during["finished_at"])<=stamp(fault["ended_at"])
+    assert min(during["round_trip_ms"])>=100, "worker route did not exhibit configured packet delay"
+    return run,dict(probe="three sequential SELECT 1 requests per phase over worker-db",
+                    before=before,during=during,after=after)
+
+
+def absent_target(lab,dest):
+    role="worker-b"
+    boot=lab.registry()[role]
+    lab.roles[role].terminate()
+    assert lab.roles[role].wait(5)==0
+    wait(lambda:role not in lab.registry(),"worker heartbeat did not go stale")
+    run=lab.start(config("Unavailable fault target: negative control","short",count=12,
+                         fault="crash",target=role,onset_ms=0,fault_ms=450))
+    record=lab.complete(run)
+    fault=record["faults"][0]
+    assert fault["applied_at"] is None and fault["error"] and fault["ended_at"]
+    assert any(e["kind"]=="fault_error" for e in record["events"])
+    # analyze() intentionally rejects an unapplied fault. Preserve the complete
+    # raw snapshot, and run only the accepted-job checks on a separate view.
+    try:
+        analyze(record)
+    except ValueError as err:
+        assert "fault was not observed" in str(err)
+    else:
+        raise AssertionError("failed apply qualified as a successful fault")
+    ledger=analyze(dict(record,faults=[]))
+    assert ledger["accepted"]==ledger["succeeded"]==12 and ledger["attempts"]==12
+    target=dest/"unavailable-target.json.gz"
+    target.write_bytes(gzip.compress(json.dumps(record,separators=(",",":")).encode(),mtime=0))
+    lab.restart(run,role,boot)
+    return dict(fault_accepted=False,reason=fault["error"],file=target.name,sha256=digest(target),
+                ledger_only=ledger)
+
+
+def external_recovery(snapshot,slug):
+    # Attribute a recovery to jobs held by the exited boot, not to an
+    # unrelated retried job or a different boot with the same role name.
+    proof=snapshot["supervisor"]
+    exits=[e for e in snapshot["events"] if e["kind"]=="process_exit"]
+    if slug=="precommit":
+        boundary=proof["boundary"]
+        held=[(boundary["worker"],[boundary["job_id"]])]
+    elif slug=="overlap":
+        held=list(proof["overlapping_exit"]["held_jobs"].items())
+    elif slug=="repeated":
+        held=[("worker-a",cycle["exit"]["held_jobs"]["worker-a"]) for cycle in proof["cycles"]]
+    else:
+        return []
+    results={r["job_id"]:r for r in snapshot["results"]}
+    effect=[]
+    for (role,ids),exited in zip(held,exits,strict=True):
+        assert role==exited["worker"]
+        elapsed=[(stamp(results[i]["committed_at"])-stamp(exited["at"]))*1000 for i in ids]
+        assert elapsed and min(elapsed)>=0
+        assert all(any(a["job_id"]==i and a["worker"]==role and a["reason"]=="lease expired"
+                       for a in snapshot["attempts"]) for i in ids)
+        effect.append(dict(role=role,held_job_ids=ids,exit_observed_at=exited["at"],
+                           first_affected_commit_ms=round(min(elapsed),2),last_affected_commit_ms=round(max(elapsed),2)))
+    return effect
+
+
 def ordinary(lab,cfg):
     return lab.start(cfg),{}
 
@@ -334,8 +417,7 @@ CASES=[
     ("graceful",graceful),
     ("disconnect",lambda lab:ordinary(lab,config("Worker DB route interruption","crash",count=24,duration_scale=.5,
           fault="disconnect",target="worker-db",fault_ms=2200,onset_ms=200))),
-    ("latency",lambda lab:ordinary(lab,config("Delay on worker DB route","constant",count=32,
-          fault="latency",target="worker-db",fault_ms=1050,onset_ms=80))),
+    ("latency",measured_latency),
     ("saturation",lambda lab:ordinary(lab,config("Bounded admission under a burst","saturation",count=64,capacity=8))),
     ("retry-jitter",lambda lab:ordinary(lab,config("Transient errors with bounded jitter","transient",count=40))),
     ("retry-immediate",lambda lab:ordinary(lab,config("Transient errors with immediate retry","transient",count=40,immediate_retry=True))),
@@ -383,6 +465,7 @@ def main():
                 snapshot=lab.complete(run)
                 snapshot["summary"]=analyze(snapshot)
                 snapshot["supervisor"]=proof
+                snapshot["observed_recovery"]=external_recovery(snapshot,slug)
                 check_case(slug,snapshot)
                 if slug in FEATURED:
                     target=dest/("v2-"+slug+".json")
@@ -393,6 +476,8 @@ def main():
                 report["runs"][slug]=dict(id=run,file=target.name,sha256=digest(target),summary=snapshot["summary"])
                 write_json(dest/"manifest.json",report)
             report["checks"]["api_duplicate_outage"]=duplicate_outage(lab)
+            print("Running unavailable-target negative control",flush=True)
+            report["negative_controls"]={"unavailable_target":absent_target(lab,dest)}
     except Exception as err:
         report["failure"]=dict(type=type(err).__name__,detail=str(err))
         raise

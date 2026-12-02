@@ -137,6 +137,23 @@ func execute() error {
 		return errors.New("incorrect trial cluster")
 	}
 	switch args[0] {
+	case "rtt":
+		conn, err := db.Acquire(ctx)
+		if err != nil {
+			return err
+		}
+		defer conn.Release()
+		started := time.Now().UTC()
+		timings := make([]float64, 0, 3)
+		for i := 0; i < 3; i++ {
+			begin := time.Now()
+			var one int
+			if err = conn.QueryRow(ctx, "SELECT 1").Scan(&one); err != nil {
+				return err
+			}
+			timings = append(timings, float64(time.Since(begin).Microseconds())/1000)
+		}
+		return json.NewEncoder(os.Stdout).Encode(map[string]any{"started_at": started, "finished_at": time.Now().UTC(), "round_trip_ms": timings})
 	case "precommit":
 		return precommit(ctx, db, args[1])
 	case "stale":
