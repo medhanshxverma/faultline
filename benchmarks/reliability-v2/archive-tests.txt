@@ -1,0 +1,10 @@
+test_every_accepted_job_has_one_terminal_state (test_reliability.ReliabilityArchive.test_every_accepted_job_has_one_terminal_state) ... ok
+test_failed_fault_is_excluded_from_successful_faults (test_reliability.ReliabilityArchive.test_failed_fault_is_excluded_from_successful_faults) ... ok
+test_multiple_boots_and_affected_generations (test_reliability.ReliabilityArchive.test_multiple_boots_and_affected_generations) ... ok
+test_post_execution_crash_and_fence (test_reliability.ReliabilityArchive.test_post_execution_crash_and_fence) ... ok
+test_retry_costs_latency_and_duplicate_admission (test_reliability.ReliabilityArchive.test_retry_costs_latency_and_duplicate_admission) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.004s
+
+OK

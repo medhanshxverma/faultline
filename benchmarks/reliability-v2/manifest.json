@@ -1,0 +1,442 @@
+{
+  "backend_source_sha256": "10aba3710afb729439120fc81d3c337403f6fc69d3cec849cd82ed13d69aaf73",
+  "checks": {
+    "api_duplicate_outage": {
+      "accepted": 1,
+      "attempts": 1,
+      "conflict_status": 409,
+      "dead_lettered": 0,
+      "disconnected_status": 503,
+      "distinct_ids": 1,
+      "duplicate_results": 0,
+      "identical_submissions": 24,
+      "job_id": 298,
+      "outstanding": 0,
+      "result": "a24ed8855de976d1e72e0789b532b6e02566b62ae6ed78fac468280d484b14d1",
+      "succeeded": 1
+    }
+  },
+  "finished_at": "2026-12-02T22:22:22.502649+00:00",
+  "host": {
+    "arch": "arm64",
+    "logical_cpus": 10,
+    "os": "Darwin",
+    "release": "27.2.0"
+  },
+  "negative_controls": {
+    "unavailable_target": {
+      "fault_accepted": false,
+      "file": "unavailable-target.json.gz",
+      "ledger_only": {
+        "accepted": 12,
+        "attempts": 12,
+        "cancelled": 0,
+        "dead_lettered": 0,
+        "duplicate_results": 0,
+        "duration_s": 6.047,
+        "lease_expirations": 0,
+        "offered": 12,
+        "outstanding": 0,
+        "p50_ms": 28.57,
+        "p95_ms": 54.25,
+        "p99_ms": 54.97,
+        "queue_peak": 4,
+        "recovery_ms": null,
+        "rejected": 0,
+        "retries": 0,
+        "succeeded": 12,
+        "throughput": 1.98,
+        "unexplained": 0,
+        "utilization": {
+          "worker-a": 0.006,
+          "worker-c": 0.001
+        },
+        "wait_by_priority": {
+          "0": 23.86
+        },
+        "wait_max_ms": 45.25,
+        "wait_p95_ms": 43.16,
+        "workers": 2
+      },
+      "reason": "fault did not reach target before cleanup",
+      "sha256": "4fc1221c62762a43e0d1cf7a1f802ad38db2bfc34f756ef0cba6f46bfba96f22"
+    }
+  },
+  "revision": "c35f8adbcd64",
+  "runs": {
+    "disconnect": {
+      "file": "disconnect.json.gz",
+      "id": "ad383889-10c8-4015-bb81-f373a95fca56",
+      "sha256": "77bf71488ad595385ac4264b9e6d075903ba34e9f535d04b40fcda42e4843045",
+      "summary": {
+        "accepted": 24,
+        "attempts": 30,
+        "cancelled": 0,
+        "dead_lettered": 0,
+        "duplicate_results": 0,
+        "duration_s": 4.079,
+        "lease_expirations": 6,
+        "offered": 24,
+        "outstanding": 0,
+        "p50_ms": 3071.66,
+        "p95_ms": 4018.66,
+        "p99_ms": 4024.51,
+        "queue_peak": 24,
+        "recovery_ms": 3801.12,
+        "rejected": 0,
+        "retries": 6,
+        "succeeded": 24,
+        "throughput": 5.88,
+        "unexplained": 0,
+        "utilization": {
+          "worker-a": 0.728,
+          "worker-b": 0.731,
+          "worker-c": 0.73
+        },
+        "wait_by_priority": {
+          "0": 2446.71
+        },
+        "wait_max_ms": 2896.45,
+        "wait_p95_ms": 2867.06,
+        "workers": 3
+      }
+    },
+    "graceful": {
+      "file": "graceful.json.gz",
+      "id": "e1c1bb06-a562-447c-a356-acbfe0c500f3",
+      "sha256": "55214884db1d0a1ec82095c0bffd6469b9d1ae4646b91ab1d858176d45fb2d0f",
+      "summary": {
+        "accepted": 32,
+        "attempts": 32,
+        "cancelled": 0,
+        "dead_lettered": 0,
+        "duplicate_results": 0,
+        "duration_s": 3.316,
+        "lease_expirations": 0,
+        "offered": 32,
+        "outstanding": 0,
+        "p50_ms": 1430.94,
+        "p95_ms": 2501.73,
+        "p99_ms": 2504.31,
+        "queue_peak": 21,
+        "recovery_ms": null,
+        "rejected": 0,
+        "retries": 0,
+        "succeeded": 32,
+        "throughput": 9.65,
+        "unexplained": 0,
+        "utilization": {
+          "worker-a": 0.716,
+          "worker-b": 0.875,
+          "worker-c": 0.954
+        },
+        "wait_by_priority": {
+          "0": 904.09
+        },
+        "wait_max_ms": 1978.3,
+        "wait_p95_ms": 1974.71,
+        "workers": 3
+      }
+    },
+    "latency": {
+      "file": "latency.json.gz",
+      "id": "f9fbafba-7d99-45b3-bd68-d1bdc83f6d49",
+      "sha256": "5698275fa2660674302867c57be10ce0ee09d92da718791cbd0762d8deef8801",
+      "summary": {
+        "accepted": 64,
+        "attempts": 64,
+        "cancelled": 0,
+        "dead_lettered": 0,
+        "duplicate_results": 0,
+        "duration_s": 4.027,
+        "lease_expirations": 0,
+        "offered": 64,
+        "outstanding": 0,
+        "p50_ms": 2560.65,
+        "p95_ms": 2883.74,
+        "p99_ms": 2923.33,
+        "queue_peak": 55,
+        "recovery_ms": null,
+        "rejected": 0,
+        "retries": 0,
+        "succeeded": 64,
+        "throughput": 15.89,
+        "unexplained": 0,
+        "utilization": {
+          "worker-a": 0.591,
+          "worker-b": 0.531,
+          "worker-c": 0.653
+        },
+        "wait_by_priority": {
+          "0": 2411.29
+        },
+        "wait_max_ms": 2820.95,
+        "wait_p95_ms": 2762.02,
+        "workers": 3
+      }
+    },
+    "overlap": {
+      "file": "v2-overlap.json",
+      "id": "eb69b139-53d9-4862-8655-4f50f82dea70",
+      "sha256": "ef5a9f7aa4156c52a05173626a4a26258584d71815a9dde33052380ef8e986fb",
+      "summary": {
+        "accepted": 30,
+        "attempts": 34,
+        "cancelled": 0,
+        "dead_lettered": 0,
+        "duplicate_results": 0,
+        "duration_s": 5.214,
+        "lease_expirations": 4,
+        "offered": 30,
+        "outstanding": 0,
+        "p50_ms": 2814.52,
+        "p95_ms": 4916.33,
+        "p99_ms": 5116.16,
+        "queue_peak": 24,
+        "recovery_ms": null,
+        "rejected": 0,
+        "retries": 4,
+        "succeeded": 30,
+        "throughput": 5.75,
+        "unexplained": 0,
+        "utilization": {
+          "worker-a": 0.828,
+          "worker-b": 0.832,
+          "worker-c": 0.964
+        },
+        "wait_by_priority": {
+          "0": 1906.88
+        },
+        "wait_max_ms": 3188.49,
+        "wait_p95_ms": 3108.18,
+        "workers": 3
+      }
+    },
+    "permanent": {
+      "file": "permanent.json.gz",
+      "id": "2dae36a5-3326-4280-94b7-a7c42fec0d6c",
+      "sha256": "77c4081b8d81423808994f94232533b9a73f107f953905fc31c0f275c4d1f424",
+      "summary": {
+        "accepted": 10,
+        "attempts": 30,
+        "cancelled": 0,
+        "dead_lettered": 10,
+        "duplicate_results": 0,
+        "duration_s": 0.854,
+        "lease_expirations": 0,
+        "offered": 10,
+        "outstanding": 0,
+        "p50_ms": null,
+        "p95_ms": null,
+        "p99_ms": null,
+        "queue_peak": 8,
+        "recovery_ms": null,
+        "rejected": 0,
+        "retries": 20,
+        "succeeded": 0,
+        "throughput": 0.0,
+        "unexplained": 0,
+        "utilization": {
+          "worker-a": 0.534,
+          "worker-b": 0.534,
+          "worker-c": 0.534
+        },
+        "wait_by_priority": {
+          "0": 7.9
+        },
+        "wait_max_ms": 40.9,
+        "wait_p95_ms": 33.85,
+        "workers": 3
+      }
+    },
+    "precommit": {
+      "file": "v2-precommit.json",
+      "id": "dc841efb-0753-4d99-ba57-09b0e6758a29",
+      "sha256": "b468a64ae895fb7ecd5b22b15ebfdf11ff7412a97e63e3cf32eb5952aa3cb681",
+      "summary": {
+        "accepted": 1,
+        "attempts": 2,
+        "cancelled": 0,
+        "dead_lettered": 0,
+        "duplicate_results": 0,
+        "duration_s": 2.015,
+        "lease_expirations": 1,
+        "offered": 1,
+        "outstanding": 0,
+        "p50_ms": 2002.17,
+        "p95_ms": 2002.17,
+        "p99_ms": 2002.17,
+        "queue_peak": 1,
+        "recovery_ms": null,
+        "rejected": 0,
+        "retries": 1,
+        "succeeded": 1,
+        "throughput": 0.5,
+        "unexplained": 0,
+        "utilization": {
+          "worker-a": 0.374,
+          "worker-b": 0.084,
+          "worker-c": 0.0
+        },
+        "wait_by_priority": {
+          "0": 50.09
+        },
+        "wait_max_ms": 50.09,
+        "wait_p95_ms": 50.09,
+        "workers": 3
+      }
+    },
+    "repeated": {
+      "file": "v2-repeated.json",
+      "id": "42f2dcf5-68cf-4556-b14c-b79be9d96a61",
+      "sha256": "c0d085d95a471cab2cde69f297b946e8a02f510f2d20384aea4aa38749160699",
+      "summary": {
+        "accepted": 48,
+        "attempts": 51,
+        "cancelled": 0,
+        "dead_lettered": 0,
+        "duplicate_results": 0,
+        "duration_s": 5.252,
+        "lease_expirations": 3,
+        "offered": 48,
+        "outstanding": 0,
+        "p50_ms": 2212.0,
+        "p95_ms": 4502.0,
+        "p99_ms": 5096.18,
+        "queue_peak": 33,
+        "recovery_ms": null,
+        "rejected": 0,
+        "retries": 3,
+        "succeeded": 48,
+        "throughput": 9.14,
+        "unexplained": 0,
+        "utilization": {
+          "worker-a": 1.368,
+          "worker-b": 0.909,
+          "worker-c": 0.909
+        },
+        "wait_by_priority": {
+          "0": 1332.29
+        },
+        "wait_max_ms": 3128.77,
+        "wait_p95_ms": 3010.32,
+        "workers": 3
+      }
+    },
+    "retry-immediate": {
+      "file": "retry-immediate.json.gz",
+      "id": "b2b5ceae-0d3b-4d7c-8642-63306121a3d0",
+      "sha256": "6f610527678e0850bc791b80276045b14e393ad221ccec5de3aa78108c52d566",
+      "summary": {
+        "accepted": 40,
+        "attempts": 80,
+        "cancelled": 0,
+        "dead_lettered": 0,
+        "duplicate_results": 0,
+        "duration_s": 1.393,
+        "lease_expirations": 0,
+        "offered": 40,
+        "outstanding": 0,
+        "p50_ms": 352.92,
+        "p95_ms": 432.99,
+        "p99_ms": 448.61,
+        "queue_peak": 11,
+        "recovery_ms": null,
+        "rejected": 0,
+        "retries": 40,
+        "succeeded": 40,
+        "throughput": 28.72,
+        "unexplained": 0,
+        "utilization": {
+          "worker-a": 0.883,
+          "worker-b": 0.851,
+          "worker-c": 0.883
+        },
+        "wait_by_priority": {
+          "0": 80.93
+        },
+        "wait_max_ms": 152.34,
+        "wait_p95_ms": 146.01,
+        "workers": 3
+      }
+    },
+    "retry-jitter": {
+      "file": "retry-jitter.json.gz",
+      "id": "24f4cdc9-e2c6-4dd9-ba2b-b1413187fe57",
+      "sha256": "77d3e2b9f6d235ad80ca85f81be248f9f5af9c692e367ef789a26f2b46f14d73",
+      "summary": {
+        "accepted": 40,
+        "attempts": 80,
+        "cancelled": 0,
+        "dead_lettered": 0,
+        "duplicate_results": 0,
+        "duration_s": 1.474,
+        "lease_expirations": 0,
+        "offered": 40,
+        "outstanding": 0,
+        "p50_ms": 471.18,
+        "p95_ms": 550.34,
+        "p99_ms": 576.11,
+        "queue_peak": 18,
+        "recovery_ms": null,
+        "rejected": 0,
+        "retries": 40,
+        "succeeded": 40,
+        "throughput": 27.14,
+        "unexplained": 0,
+        "utilization": {
+          "worker-a": 0.872,
+          "worker-b": 0.795,
+          "worker-c": 0.862
+        },
+        "wait_by_priority": {
+          "0": 100.09
+        },
+        "wait_max_ms": 186.31,
+        "wait_p95_ms": 180.88,
+        "workers": 3
+      }
+    },
+    "saturation": {
+      "file": "saturation.json.gz",
+      "id": "06a393c7-0c79-45cb-b5ae-9b572b5bc433",
+      "sha256": "a09d3475c7e115f011371d6fada6eec9adcf59337c3bcb0b8751bd311a4104cf",
+      "summary": {
+        "accepted": 8,
+        "attempts": 8,
+        "cancelled": 0,
+        "dead_lettered": 0,
+        "duplicate_results": 0,
+        "duration_s": 0.494,
+        "lease_expirations": 0,
+        "offered": 64,
+        "outstanding": 0,
+        "p50_ms": 283.05,
+        "p95_ms": 454.92,
+        "p99_ms": 455.15,
+        "queue_peak": 8,
+        "recovery_ms": null,
+        "rejected": 56,
+        "retries": 0,
+        "succeeded": 8,
+        "throughput": 16.18,
+        "unexplained": 0,
+        "utilization": {
+          "worker-a": 0.447,
+          "worker-b": 0.448,
+          "worker-c": 0.897
+        },
+        "wait_by_priority": {
+          "0": 61.68
+        },
+        "wait_max_ms": 232.8,
+        "wait_p95_ms": 232.68,
+        "workers": 3
+      }
+    }
+  },
+  "schema_version": 1,
+  "started_at": "2026-12-02T22:21:42.209114+00:00",
+  "worker_capacity": 2,
+  "worker_processes": 3
+}
