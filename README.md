@@ -4,7 +4,7 @@ A distributed job-processing lab for studying what survives a worker crash. Run 
 
 ![Faultline control room showing a recorded worker-loss experiment](docs/media/v2/control-room.png)
 
-**Explore the recordings.** Open the standalone HTML supplied with the project ZIP, choose **Trace job 34**, and step from worker A’s first lease to worker B’s committed result. In Incident replay, select the V2 precommit experiment to see a stale write rejected after Job 1 settled. The cursor drives the topology, metrics and job inspector from the same event stream. The recorded build works offline and disables API traffic. [36-second walkthrough](docs/media/v2/faultline-walkthrough.webm) · [Engineering case study](docs/v2_case_study.md)
+**[Open the recorded Control Room](https://medhanshxverma.github.io/faultline/)** or open the standalone HTML supplied with the project ZIP. Choose **Trace job 34** and step from worker A’s first lease to worker B’s committed result. In Incident replay, select the V2 precommit experiment to see a stale write rejected after Job 1 settled. The cursor drives the topology, metrics and job inspector from the same event stream. The recorded build works offline and disables API traffic. [Project downloads](https://github.com/medhanshxverma/faultline/releases) · [36-second walkthrough](docs/media/v2/faultline-walkthrough.webm) · [Engineering case study](docs/v2_case_study.md)
 
 ## What the lab measured
 

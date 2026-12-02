@@ -16,6 +16,10 @@ Executed on December 2, 2026 with a local PostgreSQL 17.12 database. The native 
 | Standalone HTML | With networking disabled, followed Job 34 through lease expiry and opened the 50k trial without an HTTP request or page exception. |
 | Linux arm64 Docker Compose | Built the application and started API, scheduler, workers, PostgreSQL, proxy and all four telemetry services. A submitted job reached successful state with the expected SHA-256. |
 
+The public GitHub Actions run also passed on an Ubuntu x86-64 runner with a PostgreSQL service. It ran Go vet, the race suite, Python checks, production builds, two live experiment recordings and all eight headless browser tests. The preserved V1 verification report describes its earlier local-only run. [Executed Linux CI run](https://github.com/medhanshxverma/faultline/actions/runs/46986270121)
+
+GitHub Pages served the recorded-only build over HTTPS. Its deployed HTML matched the local artifact byte for byte. Before publishing, the release audit inspected reachable Git objects, including the static branch and decompressed incident JSON, for private paths and credential patterns, and required noreply Git identities. The original local development history remains available. [Revision mapping](revisions.md) · [Audit checks](../scripts/audit_public.py)
+
 ## Reproduction
 
 ```sh
