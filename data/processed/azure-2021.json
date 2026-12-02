@@ -1,0 +1,13 @@
+{
+  "csv_member": "AzureFunctionsInvocationTraceForTwoWeeksJan2021.txt",
+  "validated_source_rows": 1980951,
+  "max_completion_seconds": "1209599.6944639683",
+  "records_in_10_minute_window": 326,
+  "window_start_seconds": 604800,
+  "sample_origin_seconds": "604800.0052649403",
+  "method": "first 256 arrivals sorted by end_timestamp-duration, ties by one-based row",
+  "rows": 256,
+  "processed_sha256": "e90db6c4e03eccb7a2007452913b8b9effa1a7e9481a689f855ee1115e7682ed",
+  "source_sha256": "8bb5d1c82e89e467062b6582996232df24edfebadbaf3287a8c985ca178ba92d",
+  "source_bytes": 18444269
+}

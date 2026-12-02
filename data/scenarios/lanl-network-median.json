@@ -1,0 +1,15 @@
+{
+  "name": "LANL-inspired network interruption",
+  "workload": "crash",
+  "count": 60,
+  "speed": 1,
+  "duration_scale": 1,
+  "policy": "fifo",
+  "max_attempts": 4,
+  "immediate_retry": false,
+  "capacity": 200,
+  "fault": "disconnect",
+  "target": "worker-db",
+  "fault_ms": 4200,
+  "onset_ms": 400
+}

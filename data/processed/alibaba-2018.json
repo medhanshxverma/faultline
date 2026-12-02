@@ -1,0 +1,8 @@
+{
+  "inspected_rows": 128,
+  "distinct_jobs_in_prefix": 37,
+  "predecessor_references_in_structured_names": 93,
+  "method": "first 128 complete batch task rows within 65536 compressed bytes; excludes opaque task names from edge count",
+  "source_sha256": "3e61cdcb59a344b4fbc10d2ac7889cdfc0c001718e86eaa4978a09d8fa17ffa3",
+  "source_bytes": 65536
+}

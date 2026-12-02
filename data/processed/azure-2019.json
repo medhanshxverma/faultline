@@ -1,0 +1,35 @@
+{
+  "invocation_member": "invocations_per_function_md.anon.d01.csv",
+  "duration_member": "function_durations_percentiles.anon.d01.csv",
+  "invocation_row": 385,
+  "duration_row": 31403,
+  "trigger": "event",
+  "source_minutes": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "invocations": [
+    0,
+    11,
+    62,
+    62
+  ],
+  "owner": "956505662fff6dd088d05b5ee9bb09c81b8e86b2cfd5b78efdb3b8e9ec6bbf72",
+  "profile_weighted_mean_quantiles_ms": {
+    "0": "0",
+    "1": "0",
+    "25": "1",
+    "50": "2",
+    "75": "3",
+    "99": "7",
+    "100": "87"
+  },
+  "origin_generated_ms": 62727,
+  "method": "first joined function matching documented burst filter; deterministic generated offsets and durations",
+  "rows": 135,
+  "processed_sha256": "e6deeacdf87d040e18418f86e252aeb305bb7d7d44f11b745366f1033a9cd009",
+  "source_sha256": "aff8b3ca7240a41a109e4ee598e0a96e45fcb92e7b8395ac19cb3748cd260d89",
+  "source_bytes": 142968140
+}

@@ -1,0 +1,132 @@
+{
+  "preprocessing_version": "1.0",
+  "sources": [
+    {
+      "id": "azure-2021",
+      "title": "Microsoft Azure Functions Invocation Trace 2021",
+      "publisher": "Microsoft",
+      "citation": "Faster and Cheaper Serverless Computing on Harvested Resources, SOSP 2021",
+      "documentation": "https://github.com/Azure/AzurePublicDataset/blob/77ed9f007086c68a9780a2091a1259523fef508d/AzureFunctionsInvocationTrace2021.md",
+      "source_url": "https://raw.githubusercontent.com/Azure/AzurePublicDataset/77ed9f007086c68a9780a2091a1259523fef508d/data/AzureFunctionsInvocationTraceForTwoWeeksJan2021.rar",
+      "source_bytes": 18444269,
+      "source_sha256": "8bb5d1c82e89e467062b6582996232df24edfebadbaf3287a8c985ca178ba92d",
+      "license": "CC BY 4.0",
+      "license_url": "https://github.com/Azure/AzurePublicDataset/blob/77ed9f007086c68a9780a2091a1259523fef508d/LICENSE",
+      "units": "seconds for end_timestamp and duration",
+      "status": "bundled derivative",
+      "workload": "workloads/azure-2021.json",
+      "processed_sha256": "e90db6c4e03eccb7a2007452913b8b9effa1a7e9481a689f855ee1115e7682ed",
+      "sample_count": 256,
+      "transform": "processed/azure-2021.json"
+    },
+    {
+      "id": "azure-2019",
+      "title": "Microsoft Azure Functions Trace 2019",
+      "publisher": "Microsoft",
+      "citation": "Serverless in the Wild: Characterizing and Optimizing the Serverless Workload at a Large Cloud Provider, USENIX ATC 2020",
+      "documentation": "https://github.com/Azure/AzurePublicDataset/blob/77ed9f007086c68a9780a2091a1259523fef508d/AzureFunctionsDataset2019.md",
+      "source_url": "https://github.com/Azure/AzurePublicDataset/releases/download/dataset-functions-2019/azurefunctions_dataset2019_azurefunctions-dataset2019.tar.xz",
+      "source_bytes": 142968140,
+      "source_sha256": "aff8b3ca7240a41a109e4ee598e0a96e45fcb92e7b8395ac19cb3748cd260d89",
+      "license": "CC BY 4.0",
+      "license_url": "https://github.com/Azure/AzurePublicDataset/blob/77ed9f007086c68a9780a2091a1259523fef508d/LICENSE",
+      "units": "counts per minute and daily quantiles of interval mean duration in milliseconds",
+      "status": "bundled derivative",
+      "workload": "workloads/azure-2019.json",
+      "processed_sha256": "e6deeacdf87d040e18418f86e252aeb305bb7d7d44f11b745366f1033a9cd009",
+      "sample_count": 135,
+      "transform": "processed/azure-2019.json"
+    },
+    {
+      "id": "lanl-failure",
+      "title": "LANL 1996\u20132005 failure/interrupt data",
+      "publisher": "Los Alamos National Laboratory",
+      "documentation": "https://usrc.lanl.gov/data/failure-data.php",
+      "source_record_count_reported": 23741,
+      "release": "LA-UR-05-7318",
+      "status": "raw archive unavailable; published aggregate used for optional scenario",
+      "license": "Research use with attribution described by USRC; per-archive release terms unavailable for inspection",
+      "source_sha256": null,
+      "paper": "https://www.pdl.cmu.edu/ftp/associated/dsn06.pdf",
+      "scenario": "scenarios/lanl-network-median.json",
+      "transform": "Network-cause median repair duration, Table 2, 70 minutes compressed 1000x into 4200 milliseconds; synthetic onset and workload"
+    },
+    {
+      "id": "borg-2019",
+      "publisher": "Google",
+      "documentation": "https://github.com/google/cluster-data/blob/master/ClusterData2019.md",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "status": "extension; BigQuery-only source, no billing or account use",
+      "source_sha256": null
+    },
+    {
+      "id": "alibaba-2018",
+      "publisher": "Alibaba",
+      "documentation": "https://github.com/alibaba/clusterdata/blob/master/cluster-trace-v2018/trace_2018.md",
+      "license": "Project grants research and study use; explicit public redistribution terms not established",
+      "license_url": "https://github.com/alibaba/clusterdata#usage",
+      "status": "bounded local inspection; aggregate counts only",
+      "source_url": "https://aliopentrace.oss-cn-beijing.aliyuncs.com/v2018Traces/batch_task.tar.gz",
+      "byte_range": "0-65535",
+      "prefix_sha256": "3e61cdcb59a344b4fbc10d2ac7889cdfc0c001718e86eaa4978a09d8fa17ffa3",
+      "publisher_full_sha256": "7c4b32361bd1ec2083647a8f52a6854a03bc125ca5c202652316c499fbf978c6",
+      "transform": "processed/alibaba-2018.json"
+    },
+    {
+      "id": "faultline-synthetic",
+      "publisher": "Faultline",
+      "source_url": "../scripts/generate_workloads.py",
+      "license": "Same as original Faultline project code",
+      "status": "generated",
+      "seed": 42,
+      "units": "integer milliseconds",
+      "workloads": {
+        "constant": {
+          "rows": 128,
+          "processed_sha256": "92564b720f61dd17d8f31ea849249f37b33d88c04bb2540faec59ac36a8f38f2"
+        },
+        "burst": {
+          "rows": 128,
+          "processed_sha256": "860f8e6e76b2959a7923b0d32bb23fe6017420ae4929662e467e0c3c0c0bd1d1"
+        },
+        "heavy-tail": {
+          "rows": 128,
+          "processed_sha256": "c39b78476c5f96b19a2aa89701a17e9f3922e66db16f7d1c2da0870b9fafc8ff"
+        },
+        "short": {
+          "rows": 128,
+          "processed_sha256": "2b78325bbf9e9ed035053896ba9a95ad72d431e6280499620ceb9e5bd914f2e3"
+        },
+        "long": {
+          "rows": 128,
+          "processed_sha256": "31441db25554c8c9e8a7786c0cba9b863beb163226c3a63327776b0ec8acb16e"
+        },
+        "priority": {
+          "rows": 128,
+          "processed_sha256": "4ff89038fa8c556c38d02ca464997c9860bd3661ad98163fcce7a51c8b6df3b9"
+        },
+        "duplicate": {
+          "rows": 128,
+          "processed_sha256": "253de26c02dc615dc5f07569c8bd60ef0d7ca7c85809ab02331011dfa97fdc76"
+        },
+        "transient": {
+          "rows": 128,
+          "processed_sha256": "37ae90f7234da57802f97721e3a5c886988d0fc13748de8875a52449882b91e4"
+        },
+        "permanent": {
+          "rows": 128,
+          "processed_sha256": "78177531329e46724820d337a4be3903d00075c9438d6c00d8a3eccf9c3df589"
+        },
+        "crash": {
+          "rows": 128,
+          "processed_sha256": "8f1cf4b8ef4984da435c7b9357eb49109ead5ab16b6bb962c5fd1c6adeabccb2"
+        },
+        "saturation": {
+          "rows": 128,
+          "processed_sha256": "442fa86112ce3d46e0f472a22f85e0d879326dd9a25d989ec9b9c1a4b114f4a8"
+        }
+      }
+    }
+  ]
+}
