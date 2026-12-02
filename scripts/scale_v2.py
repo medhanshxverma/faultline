@@ -33,11 +33,11 @@ STAT = """select xact_commit,xact_rollback,deadlocks,blks_read,blks_hit,
 def dbrow(db, query, args=()):
     return db.execute(query, args).fetchone()
 
-def spec(i):
-    return {"type":"sha256","text":"faultline-scale-v2/"+str(i),"priority":0,"duration_ms":8,"max_attempts":3}
+def spec(i,delay):
+    return {"type":"sha256","text":"faultline-scale-v2/"+str(i),"priority":0,"duration_ms":delay,"max_attempts":3}
 
-def encoded(i):
-    return json.dumps(spec(i),separators=(",",":")).encode()
+def encoded(i,delay):
+    return json.dumps(spec(i,delay),separators=(",",":")).encode()
 
 def percentiles(samples):
     s=sorted(samples)
@@ -69,7 +69,8 @@ class Sampler(threading.Thread):
                     counts=dbrow(db,"""select count(*) filter(where state='active') active,
                       count(*) filter(where state='active' and wait_event_type='Lock') locked,
                       count(*) filter(where state='active' and wait_event_type='LWLock') lwlock,
-                      count(*) filter(where state='active' and wait_event_type='IO') io
+                      count(*) filter(where state='active' and wait_event_type='IO') io,
+                      count(*) filter(where state='active' and wait_event='advisory' and query ilike 'SELECT pg_advisory_xact_lock%%') admission_lock
                       from pg_stat_activity where application_name=%s""",(self.app,))
                     counts["rss_bytes"]=sum(p.memory_info().rss for p in self.procs)
                     counts["at_unix"]=round(time.time(),3)
@@ -104,7 +105,7 @@ def trial(args):
             local.connection=http.client.HTTPConnection("127.0.0.1",args.port,timeout=12)
             clients.append(local.connection)
         start=time.perf_counter()
-        local.connection.request("POST","/api/jobs",encoded(i),headers={"Content-Type":"application/json","Authorization":"Bearer "+token,"Idempotency-Key":f"scale-{i}"})
+        local.connection.request("POST","/api/jobs",encoded(i,args.task_ms),headers={"Content-Type":"application/json","Authorization":"Bearer "+token,"Idempotency-Key":f"scale-{i}"})
         r=local.connection.getresponse()
         body=r.read()
         if r.status!=200:raise RuntimeError(f"submission {i}: HTTP {r.status}")
@@ -129,7 +130,7 @@ def trial(args):
         start=time.perf_counter()
         acknowledged=set()
         acceptance=[]
-        with ThreadPoolExecutor(max_workers=CLIENTS) as pool:
+        with ThreadPoolExecutor(max_workers=args.clients) as pool:
             for offset in range(0,args.jobs,WAVE):
                 batch=list(pool.map(submit,range(offset,min(offset+WAVE,args.jobs))))
                 acknowledged.update(x[0] for x in batch)
@@ -159,7 +160,7 @@ def trial(args):
         records=db.execute("SELECT j.id,j.key,r.outcome FROM jobs j LEFT JOIN results r ON r.job_id=j.id").fetchall()
         if acknowledged!={r["id"] for r in records} or len(acknowledged)!=args.jobs:raise AssertionError("HTTP acknowledgments disagree with durable IDs")
         for r in records:
-            expected=hashlib.sha256(spec(int(r["key"].split('-')[1]))["text"].encode()).hexdigest()
+            expected=hashlib.sha256(spec(int(r["key"].split('-')[1]),args.task_ms)["text"].encode()).hexdigest()
             if expected!=r["outcome"]:raise AssertionError("incorrect committed digest")
         if not (ledger["accepted"]==ledger["succeeded"]==ledger["acceptance_events"]==ledger["committed_results"]==args.jobs and not ledger["outstanding"] and not ledger["duplicate_results"]):raise AssertionError(ledger)
         active=sum(r["active"] for r in observer.samples)
@@ -167,16 +168,16 @@ def trial(args):
         service_ms=qtiles(db,"extract(epoch FROM finished_at-started_at)*1000","attempts")
         busy=dbrow(db,"select sum(extract(epoch from finished_at-started_at))::float8 busy from attempts")["busy"]
         checksum=hashlib.sha256()
-        for i in range(args.jobs):checksum.update(encoded(i)+b"\n")
+        for i in range(args.jobs):checksum.update(encoded(i,args.task_ms)+b"\n")
         result=dict(version=args.version,revision=args.revision,jobs=args.jobs,workers=args.workers,
-          workload="8 ms delayed SHA-256, sequence-generated text",workload_sha256=checksum.hexdigest(),wave=WAVE,
-          submitters=CLIENTS,slots_per_worker=2,schema=schema,start_unix=round(wall,3),duration_s=round(elapsed,4),
+          workload=f"{args.task_ms} ms delayed SHA-256, sequence-generated text",workload_sha256=checksum.hexdigest(),wave=WAVE,
+          submitters=args.clients,slots_per_worker=2,schema=schema,start_unix=round(wall,3),duration_s=round(elapsed,4),
           throughput_jps=round(args.jobs/elapsed,3),**ledger,acceptance_ms=percentiles(acceptance),
           queue_ms=qtiles(db,"extract(epoch FROM a.started_at-j.created_at)*1000","attempts a JOIN jobs j ON j.id=a.job_id WHERE a.generation=1"),
           latency_ms=qtiles(db,"extract(epoch FROM updated_at-created_at)*1000","jobs"),
           execution_ms=service_ms,lease_occupancy_pct=round(100*busy/(elapsed*args.workers*2),2),
           lock_sample_pct=round(100*locks/active,3) if active else None,
-          db_wait_observations={k:sum(r[k] for r in observer.samples) for k in ("active","locked","lwlock","io")},
+          db_wait_observations={k:sum(r[k] for r in observer.samples) for k in ("active","locked","lwlock","io","admission_lock")},
           sample_count=len(observer.samples),poll_interval_s=SAMPLE_PERIOD,
           peak_rss_mib=round(max(r["rss_bytes"] for r in observer.samples)/2**20,2),
           go_cpu_seconds=round(cpu,3),database_counters=deltas,recovery_ms=None,
@@ -204,6 +205,8 @@ if __name__=="__main__":
     p.add_argument("--version",choices=["v1","v2"],required=True)
     p.add_argument("--jobs",type=int,choices=(1000,5000,10000,25000,50000),required=True)
     p.add_argument("--workers",type=int,choices=(1,2,4,8),required=True)
+    p.add_argument("--clients",type=int,choices=(1,8),default=CLIENTS)
+    p.add_argument("--task-ms",type=int,choices=(0,8),default=8)
     p.add_argument("--port",type=int,default=0)
     p.add_argument("--log",type=Path,required=True)
     p.add_argument("--output",type=Path,required=True)
