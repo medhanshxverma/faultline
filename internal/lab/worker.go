@@ -49,30 +49,38 @@ func (s Store) Work(ctx context.Context, id string, capacity int) error {
 	var wg sync.WaitGroup
 	defer wg.Wait()
 	slots := make(chan struct{}, capacity)
+	// Coalesce task completions. One notification can refill every free slot.
+	freed := make(chan struct{}, 1)
+	kind := "hold"
 	tick := time.NewTicker(70 * time.Millisecond)
 	defer tick.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			return nil
+		case <-freed:
+			// A running worker can refill immediately after a committed attempt.
 		case <-tick.C:
-		}
-		kind, err := s.pulse(ctx, id, boot, capacity)
-		if err != nil {
-			if ctx.Err() == nil {
-				log.Printf("worker heartbeat: %v", err)
+			var err error
+			kind, err = s.pulse(ctx, id, boot, capacity)
+			if err != nil {
+				kind = "hold"
+				if ctx.Err() == nil {
+					log.Printf("worker heartbeat: %v", err)
+				}
+				continue
 			}
+			switch kind {
+			case "crash":
+				os.Exit(75)
+			case "drain":
+				return nil
+			}
+		}
+		if kind == "hold" {
 			continue
 		}
-		switch kind {
-		case "crash":
-			os.Exit(75)
-		case "drain":
-			return nil
-		case "hold":
-			continue
-		}
-		for len(slots) < capacity {
+		for claimed := 0; claimed < capacity && len(slots) < capacity; claimed++ {
 			c, err := s.Claim(ctx, id)
 			if err != nil {
 				if !errors.Is(err, pgx.ErrNoRows) && ctx.Err() == nil {
@@ -82,7 +90,15 @@ func (s Store) Work(ctx context.Context, id string, capacity int) error {
 			}
 			slots <- struct{}{}
 			wg.Add(1)
-			go func(c Claim, slow bool) { defer wg.Done(); defer func() { <-slots }(); s.perform(c, slow) }(c, kind == "slow")
+			go func(c Claim, slow bool) {
+				defer wg.Done()
+				s.perform(c, slow)
+				<-slots
+				select {
+				case freed <- struct{}{}:
+				default:
+				}
+			}(c, kind == "slow")
 		}
 	}
 }

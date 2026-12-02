@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--workers", type=int, choices=range(1, 5), default=2)
+    parser.add_argument("--workers", type=int, choices=range(1, 9), default=2)
     parser.add_argument("--binary", default=str(ROOT / "bin/faultline"))
     args = parser.parse_args()
     base = dict(os.environ)
@@ -25,7 +25,7 @@ def main():
     signal.signal(signal.SIGINT, stop)
     signal.signal(signal.SIGTERM, stop)
     children = {}
-    roles = ["api", "scheduler"] + [f"worker-{c}" for c in "abcd"[:args.workers]]
+    roles = ["api", "scheduler"] + [f"worker-{c}" for c in "abcdefgh"[:args.workers]]
     try:
         while not stopping:
             for role in roles:

@@ -26,7 +26,7 @@ def secret(name):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--workers", type=int, choices=range(1,5), default=2)
+    parser.add_argument("--workers", type=int, choices=range(1,9), default=2)
     args = parser.parse_args()
     for tool in ("initdb", "pg_ctl", "go", "npm"):
         if not shutil.which(tool):
