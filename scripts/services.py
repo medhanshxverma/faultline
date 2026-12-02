@@ -31,6 +31,8 @@ def main():
             for role in roles:
                 if role in children and children[role].poll() is None:
                     continue
+                if role in children and role in ("scheduler", "api"):
+                    raise RuntimeError(f"{role} exited with {children[role].returncode}; inspect its error above")
                 env = base.copy()
                 command = role
                 if role.startswith("worker-"):

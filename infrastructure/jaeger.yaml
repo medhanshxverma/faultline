@@ -1,0 +1,21 @@
+receivers:
+  otlp:
+    protocols:
+      http: {endpoint: "${env:JAEGER_OTLP_ADDR:-0.0.0.0:4318}"}
+extensions:
+  jaeger_storage:
+    backends:
+      lab:
+        memory: {max_traces: 10000}
+  jaeger_query:
+    storage: {traces: lab}
+    http: {endpoint: "${env:JAEGER_QUERY_ADDR:-0.0.0.0:16686}"}
+    grpc: {endpoint: "127.0.0.1:16685"}
+exporters:
+  jaeger_storage_exporter: {trace_storage: lab}
+service:
+  extensions: [jaeger_storage, jaeger_query]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      exporters: [jaeger_storage_exporter]

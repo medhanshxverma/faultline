@@ -1,0 +1,254 @@
+{
+  "result": {
+    "resourceSpans": [
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "faultline-api"
+              }
+            }
+          ]
+        },
+        "scopeSpans": [
+          {
+            "scope": {
+              "name": "faultline/lab"
+            },
+            "spans": [
+              {
+                "traceId": "2fc691f9ba177364d28f875038996cea",
+                "spanId": "fba4ff2008c67f16",
+                "parentSpanId": "032dc8c205e4c2d2",
+                "flags": 257,
+                "name": "db.begin",
+                "kind": 3,
+                "startTimeUnixNano": "1796248721320662000",
+                "endTimeUnixNano": "1796248721320713791",
+                "status": {}
+              },
+              {
+                "traceId": "2fc691f9ba177364d28f875038996cea",
+                "spanId": "f0a814024440d804",
+                "parentSpanId": "032dc8c205e4c2d2",
+                "flags": 257,
+                "name": "db.select",
+                "kind": 3,
+                "startTimeUnixNano": "1796248721320816000",
+                "endTimeUnixNano": "1796248721323365000",
+                "status": {}
+              },
+              {
+                "traceId": "2fc691f9ba177364d28f875038996cea",
+                "spanId": "6fd401ea578a84e4",
+                "parentSpanId": "032dc8c205e4c2d2",
+                "flags": 257,
+                "name": "db.select",
+                "kind": 3,
+                "startTimeUnixNano": "1796248721323387000",
+                "endTimeUnixNano": "1796248721324360834",
+                "status": {}
+              },
+              {
+                "traceId": "2fc691f9ba177364d28f875038996cea",
+                "spanId": "d50711691d094e8b",
+                "parentSpanId": "032dc8c205e4c2d2",
+                "flags": 257,
+                "name": "db.select",
+                "kind": 3,
+                "startTimeUnixNano": "1796248721324498000",
+                "endTimeUnixNano": "1796248721325355958",
+                "status": {}
+              },
+              {
+                "traceId": "2fc691f9ba177364d28f875038996cea",
+                "spanId": "7eddd86288ecd978",
+                "parentSpanId": "032dc8c205e4c2d2",
+                "flags": 257,
+                "name": "db.insert",
+                "kind": 3,
+                "startTimeUnixNano": "1796248721325365000",
+                "endTimeUnixNano": "1796248721334612000",
+                "status": {}
+              },
+              {
+                "traceId": "2fc691f9ba177364d28f875038996cea",
+                "spanId": "102da151713ed6e7",
+                "parentSpanId": "032dc8c205e4c2d2",
+                "flags": 257,
+                "name": "db.commit",
+                "kind": 3,
+                "startTimeUnixNano": "1796248721334616000",
+                "endTimeUnixNano": "1796248721334867667",
+                "status": {}
+              },
+              {
+                "traceId": "2fc691f9ba177364d28f875038996cea",
+                "spanId": "032dc8c205e4c2d2",
+                "parentSpanId": "542e54a7a58aa4c4",
+                "flags": 257,
+                "name": "queue.submit",
+                "kind": 1,
+                "startTimeUnixNano": "1796248721320327000",
+                "endTimeUnixNano": "1796248721334870625",
+                "status": {}
+              },
+              {
+                "traceId": "2fc691f9ba177364d28f875038996cea",
+                "spanId": "542e54a7a58aa4c4",
+                "flags": 257,
+                "name": "api.POST",
+                "kind": 1,
+                "startTimeUnixNano": "1796248721319147000",
+                "endTimeUnixNano": "1796248721334897208",
+                "status": {}
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "faultline-worker"
+              }
+            }
+          ]
+        },
+        "scopeSpans": [
+          {
+            "scope": {
+              "name": "faultline/lab"
+            },
+            "spans": [
+              {
+                "traceId": "2fc691f9ba177364d28f875038996cea",
+                "spanId": "75269582ad70d922",
+                "parentSpanId": "eea9d1c8d531814e",
+                "flags": 257,
+                "name": "db.begin",
+                "kind": 3,
+                "startTimeUnixNano": "1796248721376328000",
+                "endTimeUnixNano": "1796248721376425792",
+                "status": {}
+              },
+              {
+                "traceId": "2fc691f9ba177364d28f875038996cea",
+                "spanId": "a09cb42987cd1a1e",
+                "parentSpanId": "eea9d1c8d531814e",
+                "flags": 257,
+                "name": "db.select",
+                "kind": 3,
+                "startTimeUnixNano": "1796248721376431000",
+                "endTimeUnixNano": "1796248721377045917",
+                "status": {}
+              },
+              {
+                "traceId": "2fc691f9ba177364d28f875038996cea",
+                "spanId": "5ef10e359c0e1dd1",
+                "parentSpanId": "1c6b26b4f9af5a9f",
+                "flags": 257,
+                "name": "db.insert",
+                "kind": 3,
+                "startTimeUnixNano": "1796248721377221000",
+                "endTimeUnixNano": "1796248721377615750",
+                "status": {}
+              },
+              {
+                "traceId": "2fc691f9ba177364d28f875038996cea",
+                "spanId": "d50e9277a4593c13",
+                "parentSpanId": "1c6b26b4f9af5a9f",
+                "flags": 257,
+                "name": "db.update",
+                "kind": 3,
+                "startTimeUnixNano": "1796248721377619000",
+                "endTimeUnixNano": "1796248721378204375",
+                "status": {}
+              },
+              {
+                "traceId": "2fc691f9ba177364d28f875038996cea",
+                "spanId": "7af929656fcec5ab",
+                "parentSpanId": "1c6b26b4f9af5a9f",
+                "flags": 257,
+                "name": "db.update",
+                "kind": 3,
+                "startTimeUnixNano": "1796248721378208000",
+                "endTimeUnixNano": "1796248721379311750",
+                "status": {}
+              },
+              {
+                "traceId": "2fc691f9ba177364d28f875038996cea",
+                "spanId": "1c6b26b4f9af5a9f",
+                "parentSpanId": "eea9d1c8d531814e",
+                "flags": 257,
+                "name": "queue.settle_attempt",
+                "kind": 1,
+                "startTimeUnixNano": "1796248721377048000",
+                "endTimeUnixNano": "1796248721379313125",
+                "status": {}
+              },
+              {
+                "traceId": "2fc691f9ba177364d28f875038996cea",
+                "spanId": "7d9c66d23f9f7179",
+                "parentSpanId": "eea9d1c8d531814e",
+                "flags": 257,
+                "name": "db.commit",
+                "kind": 3,
+                "startTimeUnixNano": "1796248721379315000",
+                "endTimeUnixNano": "1796248721379455334",
+                "status": {}
+              },
+              {
+                "traceId": "2fc691f9ba177364d28f875038996cea",
+                "spanId": "eea9d1c8d531814e",
+                "parentSpanId": "4c6e0fd2ba978e3a",
+                "flags": 257,
+                "name": "result.commit",
+                "kind": 1,
+                "startTimeUnixNano": "1796248721364619000",
+                "endTimeUnixNano": "1796248721379457583",
+                "status": {}
+              },
+              {
+                "traceId": "2fc691f9ba177364d28f875038996cea",
+                "spanId": "4c6e0fd2ba978e3a",
+                "parentSpanId": "032dc8c205e4c2d2",
+                "flags": 769,
+                "name": "worker.execute",
+                "kind": 1,
+                "startTimeUnixNano": "1796248721364367000",
+                "endTimeUnixNano": "1796248721379458583",
+                "attributes": [
+                  {
+                    "key": "attempt",
+                    "value": {
+                      "intValue": "1"
+                    }
+                  },
+                  {
+                    "key": "job.id",
+                    "value": {
+                      "intValue": "1"
+                    }
+                  },
+                  {
+                    "key": "worker.id",
+                    "value": {
+                      "stringValue": "worker-a"
+                    }
+                  }
+                ],
+                "status": {}
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,33 @@
+name: Faultline validation
+on: [push, pull_request]
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.12-alpine
+        env:
+          POSTGRES_USER: faultline
+          POSTGRES_PASSWORD: ci-ephemeral-password
+          POSTGRES_DB: faultline
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U faultline" --health-interval 2s --health-timeout 2s --health-retries 30
+    env:
+      DATABASE_URL: postgres://faultline:ci-ephemeral-password@127.0.0.1:5432/faultline?sslmode=disable
+      TEST_DATABASE_URL: postgres://faultline:ci-ephemeral-password@127.0.0.1:5432/faultline?sslmode=disable
+      OPERATOR_TOKEN: ephemeral-ci-test-token
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: {go-version-file: go.mod}
+      - uses: actions/setup-node@v4
+        with: {node-version: '26.13.1'}
+      - run: make test build web
+      - run: cd frontend && npx playwright install --with-deps chromium --only-shell
+      - run: |
+          python3 scripts/services.py > /tmp/faultline-ci.log 2>&1 &
+          runner=$!
+          trap 'kill $runner || true' EXIT
+          for i in {1..60}; do curl -fsS http://127.0.0.1:8787/api/readyz && break || sleep 1; done
+          python3 scripts/measure.py baseline worker-crash
+          cd frontend && npm test

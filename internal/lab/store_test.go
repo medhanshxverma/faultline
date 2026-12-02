@@ -178,3 +178,37 @@ func TestDeadLetterPriorityAndCapacity(t *testing.T) {
 		t.Fatal("invalid transition accepted")
 	}
 }
+
+func TestFencingAfterLockWait(t *testing.T) {
+	s := isolated(t)
+	ctx := context.Background()
+	_, err := s.Submit(ctx, "lock", "", Spec{Type: "timing", Max: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := s.Claim(ctx, "worker-a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tx, err := s.DB.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+	if _, err = tx.Exec(ctx, "SELECT id FROM jobs WHERE id=$1 FOR UPDATE", c.ID); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() { done <- s.Finish(ctx, c, "late", "") }()
+	time.Sleep(s.Lease + 50*time.Millisecond)
+	if err = tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err = <-done; !errors.Is(err, ErrFence) {
+		t.Fatalf("expired while awaiting row lock: %v", err)
+	}
+	var n int
+	if err = s.DB.QueryRow(ctx, "SELECT count(*) FROM results").Scan(&n); err != nil || n != 0 {
+		t.Fatal(n, err)
+	}
+}

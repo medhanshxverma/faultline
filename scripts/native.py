@@ -6,6 +6,7 @@ from pathlib import Path
 import secrets
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -49,6 +50,10 @@ def main():
     listenport=int(os.environ.get("LAB_API_PORT","8787"))
     ports=(dbport,proxyport,controlport,listenport)
     if len(set(ports))!=4 or any(p<1024 or p>65535 for p in ports): parser.error("invalid or conflicting local ports")
+    for port in ports:
+        try:
+            with socket.socket() as probe:probe.bind(("127.0.0.1",port))
+        except OSError:parser.error(f"port {port} is in use; set another LAB_*_PORT")
     run(["pg_ctl", "-D", str(pg), "-l", str(LOCAL/"postgres.log"), "-o", f"-h 127.0.0.1 -p {dbport} -c unix_socket_directories=''", "start"])
     children = []
     def stop(*_):raise KeyboardInterrupt

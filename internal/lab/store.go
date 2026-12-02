@@ -139,8 +139,8 @@ func (s Store) Claim(ctx context.Context, worker string) (Claim, error) {
 	return c, tx.Commit(ctx)
 }
 func (s Store) Renew(ctx context.Context, c Claim) error {
-	tag, err := s.DB.Exec(ctx, `WITH renewed AS (UPDATE jobs SET expires=clock_timestamp()+$3*interval '1 millisecond'
- WHERE id=$1 AND attempt=$2 AND status='running' AND expires>clock_timestamp() RETURNING expires)
+	tag, err := s.DB.Exec(ctx, `WITH locked AS MATERIALIZED (SELECT id FROM jobs WHERE id=$1 FOR UPDATE), renewed AS (UPDATE jobs SET expires=clock_timestamp()+$3*interval '1 millisecond'
+ FROM locked WHERE jobs.id=locked.id AND attempt=$2 AND status='running' AND expires>clock_timestamp() RETURNING expires)
  UPDATE attempts SET heartbeat=clock_timestamp(),expires=renewed.expires FROM renewed WHERE job_id=$1 AND generation=$2`, c.ID, c.Generation, s.Lease.Milliseconds())
 	if err == nil && tag.RowsAffected() != 1 {
 		return ErrFence
@@ -162,12 +162,24 @@ func (s Store) Finish(ctx context.Context, c Claim, outcome string, failure stri
 		return err
 	}
 	defer tx.Rollback(ctx)
+	// Evaluate the clock after acquiring the row. A lock-only transaction may
+	// have held us past expiry without creating a new tuple version.
+	if _, err = tx.Exec(ctx, "SELECT id FROM jobs WHERE id=$1 FOR UPDATE", c.ID); err != nil {
+		return err
+	}
 	var valid bool
-	err = tx.QueryRow(ctx, `SELECT status='running' AND attempt=$2 AND expires>clock_timestamp() FROM jobs WHERE id=$1 FOR UPDATE`, c.ID, c.Generation).Scan(&valid)
+	err = tx.QueryRow(ctx, `SELECT status='running' AND attempt=$2 AND expires>clock_timestamp() FROM jobs WHERE id=$1`, c.ID, c.Generation).Scan(&valid)
 	if err != nil {
 		return err
 	}
 	if !valid {
+		if _, err = tx.Exec(ctx, `INSERT INTO events(experiment,job_id,kind,worker,attempt,detail)
+        SELECT experiment,id,'stale_completion',$2,$3,'fencing check rejected completion' FROM jobs WHERE id=$1`, c.ID, c.Worker, c.Generation); err != nil {
+			return err
+		}
+		if err = tx.Commit(ctx); err != nil {
+			return err
+		}
 		return ErrFence
 	}
 	if err = s.settle(ctx, tx, c, outcome, failure); err != nil {

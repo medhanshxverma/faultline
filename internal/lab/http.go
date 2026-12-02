@@ -12,6 +12,7 @@ import (
 	"go.opentelemetry.io/otel/propagation"
 	"io"
 	"net/http"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -94,6 +95,13 @@ const summarySQL = `SELECT count(*) accepted,count(*) FILTER(WHERE status IN ('q
  coalesce(sum(attempt),0) attempts,coalesce(sum(greatest(attempt-1,0)),0) retries,
  count(*) FILTER(WHERE status='succeeded' AND updated_at>now()-interval '10 seconds')/10.0 throughput,
  percentile_cont(0.95) WITHIN GROUP(ORDER BY extract(epoch from updated_at-created_at)*1000) FILTER(WHERE status='succeeded') p95_ms,
+ (SELECT count(*) FROM attempts WHERE reason='lease expired') lease_expirations,
+ (SELECT count(*) FROM events WHERE kind='stale_completion') fenced_completions,
+ (SELECT coalesce(sum(rejected),0) FROM experiments) rejected_arrivals,
+ (SELECT percentile_cont(0.95) WITHIN GROUP(ORDER BY extract(epoch FROM a.started_at-j.created_at)*1000)
+ FROM attempts a JOIN jobs j ON j.id=a.job_id WHERE a.generation=1) first_wait_p95_ms,
+ (SELECT percentile_cont(0.95) WITHIN GROUP(ORDER BY extract(epoch FROM finished_at-started_at)*1000)
+ FROM attempts WHERE reason='') execution_p95_ms,
  (SELECT count(*) FROM workers WHERE heartbeat>now()-interval '2 seconds') active_workers FROM jobs`
 
 func (e Engine) Handler(token string) http.Handler {
@@ -217,6 +225,9 @@ func (e Engine) Handler(token string) http.Handler {
 		var vals map[string]any
 		_ = json.Unmarshal(rows[0], &vals)
 		w.Header().Set("Content-Type", "text/plain; version=0.0.4")
+		var memory runtime.MemStats
+		runtime.ReadMemStats(&memory)
+		fmt.Fprintf(w, "faultline_api_heap_bytes %d\nfaultline_api_goroutines %d\n", memory.HeapAlloc, runtime.NumGoroutine())
 		for k, v := range vals {
 			if v != nil {
 				fmt.Fprintf(w, "faultline_%s %v\n", k, v)

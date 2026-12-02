@@ -33,6 +33,7 @@ def atomic_write(path, payload):
         try:
             f.write(payload)
             f.flush()
+            os.fchmod(f.fileno(), 0o644)
             os.replace(tmp, path)
         finally:
             Path(tmp).unlink(missing_ok=True)
