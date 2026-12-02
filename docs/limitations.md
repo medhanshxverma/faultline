@@ -19,3 +19,5 @@ Retention uses the explicit `faultline prune` maintenance command for finished r
 ## Development and ownership
 
 Codex generated and tested the implementation, acquired the permitted data, executed local experiments, authored the interface and captured the demonstration. The interview guide gives the portfolio owner exercises for independently reproducing runs, changing policies and explaining trade-offs. Personal engineering claims should reflect the work actually performed.
+
+The V2 stress driver bypasses the bounded Studio workload generator by submitting individually authenticated jobs. Its largest run reconciled 50,000 distinct jobs, offered in waves of up to 128. It does not establish that 50,000 jobs can be pending simultaneously. Valkey has no implemented or measured delivery path in V2. Source provenance and hardware limits appear in the [dataset study](data_v2.md) and [performance study](performance_v2.md).

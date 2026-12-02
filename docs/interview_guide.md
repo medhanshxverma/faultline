@@ -80,3 +80,11 @@ AI assisted with the implementation, test harness, dataset transformations, meas
 4. Give a five-minute walkthrough without the UI. Locate the result primary key, worker cancellation path, row lock and replay cursor. State which guarantees stop at PostgreSQL and identify one experiment that could falsify a proposed extension.
 
 For deeper study, contrast the single-primary laboratory with protocols that coordinate replicas under failure. MIT's course materials provide a route into consensus and replicated state machines. [MIT distributed systems](https://pdos.csail.mit.edu/6.5840/)
+
+## Walk through the V2 evidence
+
+1. Open the precommit replay. Pause at the row-lock observation for Job 1. Identify which transaction holds the row and which one is waiting. Continue past the successful commit to the rejected generation. Explain why an external email could still be sent twice. [Fault evidence](failure_v2.md)
+2. Compute four-worker speedup using the three 1,000-job trials for each worker count. Explain why a 5.34× version improvement at four workers and a 3.34× one-to-four-worker speedup answer different questions. [Comparisons](performance_v2.md)
+3. Inspect the 50k plans. Find the number of rows discarded and the shared buffers hit before and after indexing. Explain why the end-to-end percentile measured from durable admission increased even though more jobs finished per second. [Query plans](../benchmarks/probes-v2/admission-plan.json)
+4. Sketch the failure between inserting a job into PostgreSQL and publishing its delivery message in a hypothetical second queue. Identify where an outbox, a message ID and generation checks would be needed. Decide what measurement would justify that additional work.
+5. Inspect the failure command that reached no worker. Locate the missing application timestamp and the explicit fault error, then separate the jobs' successful terminal states from the experiment's unsuccessful intervention.

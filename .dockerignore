@@ -6,6 +6,10 @@ bin
 frontend/dist
 frontend/test-results
 data/raw
-docs/media
+docs/media/**
+!docs/media/performance-v2.png
+!docs/media/v2/
+docs/media/v2/*
+!docs/media/v2/incident-replay.png
 *.zip
 __pycache__

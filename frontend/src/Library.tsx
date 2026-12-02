@@ -10,6 +10,13 @@ import {
   type Run,
   type Experiment,
 } from "./model";
+import performanceFigure from "../../docs/media/performance-v2.png?inline";
+import replayFigure from "../../docs/media/v2/incident-replay.png?inline";
+
+const figures: Record<string, string> = {
+  "media/performance-v2.png": performanceFigure,
+  "media/v2/incident-replay.png": replayFigure,
+};
 const docs = Object.fromEntries(
   Object.entries(
     import.meta.glob<string>("../../docs/*.md", {
@@ -62,6 +69,10 @@ export function Library() {
           remarkPlugins={[remarkGfm]}
           components={{
             h1: ({ children }) => <h2>{children}</h2>,
+            img: ({ src, alt }) =>
+              typeof src === "string" && figures[src] ? (
+                <img src={figures[src]} alt={alt || ""} style={{ maxWidth: "100%", height: "auto" }} />
+              ) : null,
             table: ({ children }) => (
               <div className="tableScroll">
                 <table>{children}</table>

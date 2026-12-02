@@ -55,3 +55,7 @@ React, TypeScript and Vite produce a static client shared by the local applicati
 - [Database schema](../migrations/001_lab.sql)
 - [Replay derivation](../frontend/src/model.ts)
 - [Offline reconciliation](../scripts/measure.py)
+
+## V2 capacity and recovery
+
+Each completed task releases its slot and signals the worker claim loop. A buffered signal coalesces simultaneous completions. Idle workers also poll on the control tick, which checks heartbeat and drain commands. A partial outstanding-job index covers the admission capacity check as completed history accumulates. V2 supports one through eight processes in the native supervisor. The Compose example starts two. The supervised failure harness can terminate two owned processes together independently of the single-active-fault API. [Worker and population study](performance_v2.md) · [Controlled process-loss study](failure_v2.md)

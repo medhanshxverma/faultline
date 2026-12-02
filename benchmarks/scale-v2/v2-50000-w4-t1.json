@@ -1,0 +1,77 @@
+{
+  "version": "v2",
+  "revision": "15a1efe",
+  "jobs": 50000,
+  "workers": 4,
+  "workload": "8 ms delayed SHA-256, sequence-generated text",
+  "workload_sha256": "49f97e29e36d607bd1e445d72b96b6ec4a940fed6004548c7c15c59e5b0adc24",
+  "wave": 128,
+  "submitters": 8,
+  "slots_per_worker": 2,
+  "schema": "scale_a14659b0889d4e4ba39437224a97d63e",
+  "start_unix": 1796250332.984,
+  "duration_s": 84.3536,
+  "throughput_jps": 592.743,
+  "accepted": 50000,
+  "succeeded": 50000,
+  "dead_lettered": 0,
+  "cancelled": 0,
+  "outstanding": 0,
+  "retries": 0,
+  "committed_results": 50000,
+  "duplicate_results": 0,
+  "attempts": 50000,
+  "acceptance_events": 50000,
+  "acceptance_ms": {
+    "p50": 2.048,
+    "p95": 4.515,
+    "p99": 8.912
+  },
+  "queue_ms": {
+    "p50": 95.527,
+    "p95": 158.422,
+    "p99": 176.818
+  },
+  "latency_ms": {
+    "p50": 104.721,
+    "p95": 168.021,
+    "p99": 187.097
+  },
+  "execution_ms": {
+    "p50": 8.992,
+    "p95": 9.976,
+    "p99": 14.068
+  },
+  "lease_occupancy_pct": 68.61,
+  "lock_sample_pct": 52.674,
+  "db_wait_observations": {
+    "active": 748,
+    "locked": 394,
+    "lwlock": 64,
+    "io": 29,
+    "admission_lock": 394
+  },
+  "sample_count": 416,
+  "poll_interval_s": 0.2,
+  "peak_rss_mib": 145.02,
+  "go_cpu_seconds": 41.433,
+  "database_counters": {
+    "xact_commit": 161589,
+    "xact_rollback": 11654,
+    "deadlocks": 0,
+    "blks_read": 112,
+    "blks_hit": 13499635,
+    "blk_read_time": 12.631,
+    "blk_write_time": 156.763,
+    "temp_bytes": 0
+  },
+  "recovery_ms": null,
+  "host": {
+    "system": "Darwin",
+    "os_release": "27.2.0",
+    "arch": "arm64",
+    "logical_cpus": 10,
+    "memory_bytes": 17179869184,
+    "postgres": "17.12"
+  }
+}

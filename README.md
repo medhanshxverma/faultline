@@ -1,12 +1,39 @@
 # Faultline
 
-**Break it. Understand it. Rebuild it.**
+A distributed job-processing lab for studying what survives a worker crash. Run Go workers against PostgreSQL, interrupt one at the result-commit boundary, then replay the job's lease expiration, reassignment and fenced completion.
 
-Faultline is a local distributed job-processing lab. Submit a real Go task, terminate a worker during execution, then follow its job from an expired lease to a fenced result commit in PostgreSQL. The control room uses the same event history for live observation and recorded replay.
+![Faultline control room showing a recorded worker-loss experiment](docs/media/v2/control-room.png)
 
-![Control room paused at a recovered job’s lease expiration](docs/media/control-room.png)
+**Explore the recordings.** Open the standalone HTML supplied with the project ZIP, choose **Trace job 34**, and step from worker A’s first lease to worker B’s committed result. In Incident replay, select the V2 precommit experiment to see a stale write rejected after Job 1 settled. The cursor drives the topology, metrics and job inspector from the same event stream. The recorded build works offline and disables API traffic. [36-second walkthrough](docs/media/v2/faultline-walkthrough.webm) · [Engineering case study](docs/v2_case_study.md)
 
-**Explore the incident** in the [36-second walkthrough](docs/media/faultline-walkthrough.webm) or open the standalone `Faultline-Replay.html` supplied with the project download. In the replay, open job 34, seek through its two attempts and compare the run with the healthy baseline. The ZIP also includes a Git bundle. To restore the development history, run `git clone faultline-history.bundle faultline-history` from the extracted project root. The offline HTML contains its recordings and software notices. It works without a database, network connection or account.
+## What the lab measured
+
+| Question | Observed result |
+|---|---|
+| Can a second worker recover a task whose first worker died at commit? | The replacement committed 1.583 s after the observed exit. A deliberate late completion from generation 1 was rejected. |
+| Do the failure trials reconcile? | Across ten scenarios, 297 accepted jobs became 287 successes and ten expected dead letters. Zero outstanding jobs or duplicate committed results. |
+| Where did short tasks wait? | Refill and an admission index raised the four-worker median from 114.5 to 610.9 jobs/s on matched 1,000-job trials. Completion p95 fell from 1,015.5 to 157.2 ms. |
+| What happened at 50,000 jobs? | Four workers completed all jobs at 592.7 jobs/s. Admission p95 was 4.5 ms, versus 37.9 ms before indexing outstanding work. |
+| How far did worker scaling go? | On one Apple M5, eight workers delivered 5.08× the one-worker throughput, with two slots per worker and bounded waves of 128. |
+
+The 25 original recordings remain available. Their 926 accepted jobs comprise 918 successes and eight expected dead letters. Rates from those mixed workloads use a different denominator from the controlled scale trials. [Benchmark methodology, individual trials and chart](docs/performance_v2.md) · [Failure matrix and negative control](docs/failure_v2.md) · [Verification report](docs/v2_test_report.md)
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Operator[Control room] -->|HTTP / SSE| API[Go API]
+    API --> DB[(PostgreSQL)]
+    Inputs[Azure, Borg and synthetic workloads] --> Scheduler[Go scheduler]
+    Scheduler --> DB
+    Scheduler -. bounded network fault .-> Proxy[Toxiproxy]
+    Workers[Independent Go workers] --> Proxy --> DB
+    DB -->|jobs, attempts, results, events| API
+    API -. metrics .-> Prometheus --> Grafana
+    Workers -. spans .-> OTel[OTel collector] --> Jaeger
+```
+
+The result sink enforces one committed local outcome per job. Execution can repeat when a worker loses its lease. A unique submission key protects admission retries. Each result transaction checks the current generation and lease under a row lock. PostgreSQL remains the single authority. The performance study explains why this release retains a PostgreSQL-only queue. [Database design](docs/architecture.md) · [Job state machine](docs/v2_case_study.md) · [Reliability model](docs/reliability_model.md)
 
 ## Start the live lab
 
@@ -20,7 +47,7 @@ With Python 3.10+, Git, Node.js and npm on PATH, run:
 python3 scripts/start_mac.py
 ```
 
-The launcher installs checksum-verified Go 1.27.4, PostgreSQL 17.12 and Toxiproxy 2.13.0 under `.local/tools`, builds the application, initializes a private database and starts two worker processes. Node 26.13.1 was used for verification. Open **http://127.0.0.1:18787/?live=1** and use the token in `.local/operator-token`. Ctrl-C stops the child processes and database. Restarting preserves the data. Set `--workers 1`, `--workers 2` or `--workers 4` to reproduce pool-size comparisons.
+The launcher installs checksum-verified Go 1.27.4, PostgreSQL 17.12 and Toxiproxy 2.13.0 under `.local/tools`, builds the application, initializes a private database and starts two worker processes. Node 26.13.1 was used for verification. Open **http://127.0.0.1:18787/?live=1** and use the token in `.local/operator-token`. Ctrl-C stops the child processes and database. Restarting preserves the data. Pass `--workers 1`, `2`, `4` or `8` to reproduce pool-size comparisons.
 
 ### Docker Compose on macOS or Linux
 
@@ -52,68 +79,18 @@ Linux developers with Go, Node/npm, PostgreSQL tools and optional Toxiproxy alre
 
 Faults include worker exit, graceful drain, slowed tasks, fixed worker-to-database latency and temporary disconnection. Application-error and burst fixtures exercise retry and admission policies. The worker path uses a dedicated named Toxiproxy proxy. A separate integration test isolates the API's database connection.
 
-## Measured results
+## Reproduce the evidence
 
-The archive contains **25 completed experiments**. Across them, 926 accepted jobs reconcile to 918 successes and eight expected dead letters. The recorded runs contain zero outstanding jobs, unexplained missing jobs or duplicate committed results. The API load test and correctness tests are separate populations.
+| Task | Entry point |
+|---|---|
+| Run the race detector and archive checks | Set `TEST_DATABASE_URL` to a dedicated local database, then run `make test` and `go vet ./...`. |
+| Repeat the scale trials | Use [the stress driver and reproduction commands](docs/performance_v2.md). Its optional Python environment is separate from the application. |
+| Reproduce controlled process and database failures | Start a fresh local cluster with [the supervised failure harness](docs/failure_v2.md). |
+| Verify a dataset | Follow the [V2 source and checksum guide](docs/data_v2.md). Azure 2021 and Borg 2011 supply observed timings. Azure 2019 uses modeled arrivals. Alibaba and LANL contribute attributed research summaries. |
+| Build the offline demonstration | Run `make web`, then `python3 scripts/package_demo.py Faultline-Replay.html`. |
+| Run the browser tests | Use the local live stack and the commands in [the test report](docs/v2_test_report.md). |
+| Restore history from the ZIP | From the extracted directory run `git clone faultline-history.bundle faultline-history`. GitHub noreply identities protect contributor privacy. |
 
-| Native trial | Accepted | Successes | Attempts | Successful jobs/s | Completion p95 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Healthy, two workers | 28 | 28 | 28 | 11.13 | 1,874 ms |
-| Worker-a crash, two workers | 28 | 28 | 29 | 7.74 | 2,785 ms |
-| Worker database link interrupted | 28 | 28 | 32 | 5.89 | 4,518 ms |
-| Same healthy workload, one worker | 28 | 28 | 28 | 4.76 | 4,946 ms |
-| Same healthy workload, four workers | 28 | 28 | 28 | 18.58 | 817 ms |
+See the [interview exercises](docs/interview_guide.md), [résumé options](docs/resume.md), [API contract](docs/openapi.json), [limitations and ownership](docs/limitations.md) and [original verification report](docs/test_report.md). The owner defined the requirements and evidence standard. Codex implemented and tested the system and prepared the portfolio materials.
 
-![Three paired healthy and crash experiments. Horizontal marks denote arithmetic means.](docs/media/paired-trials.png)
-
-The parallel workers ran on one Mac. Throughput above counts successful logical jobs over elapsed experiment time. The k6 fixed-arrival-rate API test observed 201 accepted requests and an acceptance p95 of 4.118 ms. [Measurements](experiments/) · [Methodology](docs/methodology.md) · [Failure case study](docs/case_study.md) · [Verification report](docs/test_report.md)
-
-## Architecture and guarantees
-
-```mermaid
-flowchart LR
-    UI[Control room] -->|REST / SSE| API[Go API]
-    API --> DB[(PostgreSQL)]
-    Samples[Normalized workload] --> Scheduler[Go scheduler]
-    Scheduler --> DB
-    Scheduler -->|bounded network fault| Proxy[Toxiproxy]
-    A[Worker A] --> Proxy
-    B[Worker B] --> Proxy
-    Proxy --> DB
-    API -. metrics .-> P[Prometheus]
-    P -.-> G[Grafana]
-    A -. spans .-> O[OTel collector]
-    B -. spans .-> O
-    API -. spans .-> O
-    Scheduler -. spans .-> O
-    O -.-> J[Jaeger]
-```
-
-```mermaid
-stateDiagram-v2
-    [*] --> queued
-    queued --> running
-    retry_wait --> running
-    running --> retry_wait
-    running --> succeeded
-    running --> dead_lettered
-    queued --> cancelled
-    running --> cancelled
-    retry_wait --> cancelled
-```
-
-PostgreSQL is the authoritative queue and result sink. Workers claim through short `FOR UPDATE SKIP LOCKED` transactions. Each attempt increments a fencing generation. Renewals and result commits verify the current generation and database lease time. A unique result key protects local committed outcomes across retries. A job can execute multiple times. External effects need their own idempotency contract. One PostgreSQL primary remains a single point of failure.
-
-The baseline supports FIFO and strict priority, bounded admission, exponential backoff with jitter, dead letters, graceful draining, durable replay cursors and event export. The optional Valkey delivery path is documented as a transactional-outbox extension. [Database design](docs/architecture.md) · [Migrations](migrations/) · [Reliability model](docs/reliability_model.md) · [Limits](docs/limitations.md)
-
-## Reproduce and inspect
-
-- **API.** The process serves the UI and API on one port. Reads use `/api`. Writes require a bearer token. Job and run submission also require an `Idempotency-Key`. The aggregate Prometheus endpoint is `/metrics`. [OpenAPI contract](docs/openapi.json)
-- **Experiments.** Set `LISTEN` to the API host and port and export `OPERATOR_TOKEN` from your local configuration. Run `python3 scripts/measure.py baseline worker-crash --suffix=-my-trial`. Run JSON contains attempts, job records, fault acknowledgments, configuration, checksums and reconciliation. [Scenario definitions](scripts/measure.py)
-- **Data.** Azure 2021 includes 256 observed invocations from a bounded window. Azure 2019 contributes 135 modeled arrivals derived from published aggregates. Eleven deterministic fixtures cover common and failure-case traffic. [Provenance manifest](data/source_manifest.json) · [Acquisition, licensing and unit checks](docs/data_sources.md)
-- **Testing.** Integration tests use a fresh temporary schema on the supplied test database. Set `TEST_DATABASE_URL` to a dedicated lab PostgreSQL database and run `make test`. Run `go vet ./...` and `make web` for static checks and a production frontend build. Browser and interruption-test commands are in the verification report.
-- **Recordings.** Run `python3 scripts/package_demo.py Faultline-Replay.html` after a frontend build to make the read-only single file. To serve a public static demo, use that file as `index.html`. The package includes no operator token.
-- **Retention.** Export any required run before maintenance. `faultline prune` deletes records for settled experiments and terminal standalone jobs older than 30 days. Shutdown preserves local database state.
-- **Engineering study.** The [interview guide](docs/interview_guide.md) ties explanations and exercises to specific implementation files. [AI-assisted development disclosure](docs/limitations.md)
-
-Microsoft's Azure datasets are distributed under CC BY 4.0. The 2021 trace accompanies *Faster and Cheaper Serverless Computing on Harvested Resources* (SOSP 2021). The 2019 aggregate data accompanies *Serverless in the Wild* (USENIX ATC 2020). Original project code uses the MIT license. [Third-party credits and terms](THIRD_PARTY_NOTICES.md) · [Project license](LICENSE)
+Original code is MIT licensed. Microsoft and Google workload derivatives carry CC BY 4.0 credits. The data manifest records selections, transformations and checksums. [Project license](LICENSE) · [Software and dataset notices](THIRD_PARTY_NOTICES.md)

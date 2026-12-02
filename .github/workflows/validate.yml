@@ -1,5 +1,7 @@
 name: Faultline validation
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   baseline:
     runs-on: ubuntu-latest
@@ -22,6 +24,7 @@ jobs:
         with: {go-version-file: go.mod}
       - uses: actions/setup-node@v4
         with: {node-version: '26.13.1'}
+      - run: go vet ./...
       - run: make test build web
       - run: cd frontend && npx playwright install --with-deps chromium --only-shell
       - run: |
@@ -29,5 +32,5 @@ jobs:
           runner=$!
           trap 'kill $runner || true' EXIT
           for i in {1..60}; do curl -fsS http://127.0.0.1:8787/api/readyz && break || sleep 1; done
-          python3 scripts/measure.py baseline worker-crash
+          python3 scripts/measure.py baseline worker-crash --suffix=-ci
           cd frontend && npm test

@@ -4,6 +4,7 @@ COPY frontend/package*.json frontend/
 RUN cd frontend && npm ci
 COPY frontend frontend
 COPY experiments experiments
+COPY benchmarks/scale-v2 benchmarks/scale-v2
 COPY docs docs
 COPY data/workloads data/workloads
 RUN cd frontend && npm run build
