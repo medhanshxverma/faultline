@@ -45,6 +45,12 @@ func (s Store) pulse(ctx context.Context, id, boot string, capacity int) (string
 	return kind, tx.Commit(ctx)
 }
 func (s Store) Work(ctx context.Context, id string, capacity int) error {
+	tick := time.NewTicker(70 * time.Millisecond)
+	defer tick.Stop()
+	return s.work(ctx, id, capacity, tick.C)
+}
+
+func (s Store) work(ctx context.Context, id string, capacity int, pulses <-chan time.Time) error {
 	boot := uuid.NewString()
 	var wg sync.WaitGroup
 	defer wg.Wait()
@@ -52,15 +58,13 @@ func (s Store) Work(ctx context.Context, id string, capacity int) error {
 	// Coalesce task completions. One notification can refill every free slot.
 	freed := make(chan struct{}, 1)
 	kind := "hold"
-	tick := time.NewTicker(70 * time.Millisecond)
-	defer tick.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			return nil
 		case <-freed:
 			// A running worker can refill immediately after a committed attempt.
-		case <-tick.C:
+		case <-pulses:
 			var err error
 			kind, err = s.pulse(ctx, id, boot, capacity)
 			if err != nil {

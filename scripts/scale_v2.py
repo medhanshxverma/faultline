@@ -84,6 +84,7 @@ def trial(args):
         raise ValueError("A dedicated loopback Faultline database is required")
     with socket.socket() as guard:
         guard.bind(("127.0.0.1",args.port))
+        args.port=guard.getsockname()[1]
     schema="scale_"+uuid.uuid4().hex
     params=dict(parse_qsl(source.query))
     params.update(options="-csearch_path="+schema,application_name=schema)
@@ -203,7 +204,7 @@ if __name__=="__main__":
     p.add_argument("--version",choices=["v1","v2"],required=True)
     p.add_argument("--jobs",type=int,choices=(1000,5000,10000,25000,50000),required=True)
     p.add_argument("--workers",type=int,choices=(1,2,4,8),required=True)
-    p.add_argument("--port",type=int,default=58843)
+    p.add_argument("--port",type=int,default=0)
     p.add_argument("--log",type=Path,required=True)
     p.add_argument("--output",type=Path,required=True)
     trial(p.parse_args())
